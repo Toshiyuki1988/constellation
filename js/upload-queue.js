@@ -141,7 +141,42 @@ function uploadQueueCount() {
 /** 待機列へ保存する。成功すればtrue(呼び出し元は何もアップロードしない)、IndexedDBが
  *  使えない等の理由で失敗すればfalse(呼び出し元はその場でアップロードすべき、データを
  *  失わないことを優先する)を返す。 */
+/**
+ * ブラウザに「この端末内データを消さないで」と頼む(2026年10月追加)。
+ * 待機列(IndexedDB)の写真は、Driveへ送るまでの間、高画質の実データがここにしか無い。
+ * 既定の保存領域(best-effort)は、ディスク容量が逼迫した時などにブラウザの判断で
+ * 自動的に消されうるため、navigator.storage.persist()で永続(persistent)扱いを求める。
+ * 許可するかどうかはブラウザ次第(Chromeは利用状況から自動判定、Firefoxは確認を出すことが
+ * ある、Safariは17以降で対応)で、断られても今まで通り動くだけ。ユーザーが手動で
+ * サイトデータを削除した場合はこの設定でも消える。1ページ読み込みにつき1回だけ問い合わせる。
+ */
+let persistentStorageRequest = null;
+function requestPersistentStorage() {
+  if (persistentStorageRequest) return persistentStorageRequest;
+  if (!(navigator.storage && typeof navigator.storage.persist === 'function')) {
+    persistentStorageRequest = Promise.resolve(false);
+    return persistentStorageRequest;
+  }
+  persistentStorageRequest = (async () => {
+    try {
+      const already = typeof navigator.storage.persisted === 'function'
+        ? await navigator.storage.persisted()
+        : false;
+      const granted = already || await navigator.storage.persist();
+      if (typeof debugLog === 'function') {
+        debugLog(`端末内データの永続化: ${granted ? '許可済み' : '未許可(ブラウザ判断で消される可能性あり)'}`);
+      }
+      return granted;
+    } catch (err) {
+      console.warn('navigator.storage.persist()に失敗', err);
+      return false;
+    }
+  })();
+  return persistentStorageRequest;
+}
+
 async function persistToUploadQueue(card, blob, filename) {
+  requestPersistentStorage();
   try {
     await uploadQueuePut({
       cardId: card.id,

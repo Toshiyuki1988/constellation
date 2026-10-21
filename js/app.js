@@ -906,6 +906,8 @@ window.addEventListener('beforeunload', (e) => {
  */
 async function onSignedIn() {
   toggleAuthUI(true);
+  // 待機列(Drive未送信の写真の実データ)をブラウザの自動削除から守る(js/upload-queue.js参照)。
+  if (typeof requestPersistentStorage === 'function') requestPersistentStorage();
   // Ephemerisの丸時計フラッシュ(表示中だった場合)を閉じ、通常の画面へ引き継ぐ
   // (js/modules/ephemeris.js参照)。表示していなければ何もしない。
   if (typeof hideEphemerisFlash === 'function') hideEphemerisFlash();
