@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>談話室(試作)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100dvh; display: grid; grid-template-columns: 280px 1fr; background: #faf9f6; color: #222; font: 15px/1.6 system-ui, "Yu Gothic UI", sans-serif; }
+  aside { border-right: 1px solid #e4e1d8; padding: 16px; overflow-y: auto; }
+  main { display: flex; flex-direction: column; min-height: 0; }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  button, input { font: inherit; }
+  button { cursor: pointer; border: 1px solid #d5d1c4; background: #fff; border-radius: 999px; padding: 4px 12px; }
+  button:disabled { opacity: .4; cursor: default; }
+  input, textarea { font: inherit; border: 1px solid #d5d1c4; border-radius: 8px; padding: 6px 8px; width: 100%; }
+  textarea { resize: vertical; }
+  .tools { position: relative; }
+  #guest-box { position: absolute; right: 0; top: 36px; z-index: 5; width: min(420px, 90vw); max-height: 65dvh; overflow-y: auto; background: #fff; border: 1px solid #d5d1c4; border-radius: 12px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+  #guest-box[hidden] { display: none; }
+  #guest-list button { display: block; width: 100%; text-align: left; border-radius: 8px; margin-top: 6px; }
+  #guest-list small { display: block; color: #777; font-size: 12px; }
+  .intro { margin-left: 8px; font-size: 11px; color: #999; }
+  #usage { font-size: 12px; color: #888; }
+  #overview-box { margin: 8px 20px; flex: none; }
+  .drop { border: 2px dashed #cfc9b8; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .drop p { margin: 0 0 8px; font-size: 13px; color: #666; }
+  .drop input, .drop textarea { margin-bottom: 8px; }
+  details { font-size: 13px; color: #666; margin-bottom: 12px; }
+  .ex { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; border-radius: 10px; padding: 6px; margin-bottom: 6px; }
+  .ex img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; flex: none; }
+  .ex.on { border-color: #b08d2e; background: #fdf6df; }
+  #status { padding: 4px 20px; color: #8a6d1a; min-height: 1.6em; font-size: 13px; }
+  #room { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  #room[hidden] { display: none; }
+  header { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 20px; }
+  header h2 { margin: 0; font-size: 17px; }
+  header label { font-size: 13px; color: #666; white-space: nowrap; }
+  header label input { width: auto; }
+  #photos { display: flex; gap: 8px; overflow-x: auto; padding: 0 20px 12px; border-bottom: 1px solid #e4e1d8; flex: none; }
+  #photos img { height: 110px; border-radius: 8px; }
+  #log { flex: 1; overflow-y: auto; padding: 16px 20px 40px; }
+  .row { display: flex; gap: 10px; margin-bottom: 14px; max-width: 640px; animation: in .25s ease-out; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+  .face { width: 40px; height: 40px; padding: 0; font-size: 22px; flex: none; }
+  .row small { color: #777; }
+  .row p { margin: 2px 0 0; background: #fff; border: 1px solid #e4e1d8; border-radius: 4px 14px 14px 14px; padding: 8px 12px; }
+  .row.you { justify-content: flex-end; }
+  .row.you p { background: #fdf0c4; border-radius: 14px 4px 14px 14px; }
+  .answer { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .answer button { border-color: #b08d2e; }
+  .answer form { flex: 1; min-width: 140px; }
+  .typing { color: #999; margin-bottom: 14px; }
+  @media (max-width: 700px) {
+    body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    aside { border-right: 0; border-bottom: 1px solid #e4e1d8; max-height: 40dvh; }
+  }
+</style>
+</head>
+<body>
+  <aside>
+    <h1>談話室(試作)</h1>
+    <div class="drop">
+      <p>展覧会の写真(6枚まで使います)か、Drive の <code>constellation-session-….json</code> をここへドラッグ。一緒に <code>constellation-data.json</code> も入れると、展覧会の名前が付きます。</p>
+      <input id="new-name" placeholder="展覧会の名前(写真の時)">
+      <textarea id="new-overview" rows="5" placeholder="V1でコピーしたテキストや、展覧会の概要を貼り付け"></textarea>
+      <button id="create-text">貼ったテキストで作る</button>
+      <p>写真を足すなら、テキストを貼ってから下で選びます。</p>
+      <input id="files" type="file" multiple accept="image/*,.json">
+    </div>
+    <details id="key-box">
+      <summary>Gemini の API キー</summary>
+      <input id="key" type="password" placeholder="AQ.…" autocomplete="off">
+      <p>このブラウザの中にだけ保存します。写真とメモは、会話を作る時に Gemini へ送られます。</p>
+    </details>
+    <p id="usage"></p>
+    <div id="list"></div>
+  </aside>
+  <main>
+    <div id="status"></div>
+    <div id="room" hidden>
+      <header>
+        <h2 id="title"></h2>
+        <span class="tools">
+          <label><input id="sound" type="checkbox" checked> 音</label>
+          <button id="guest-btn">🙋 意見を聞く</button>
+          <div id="guest-box" hidden>
+            <input id="guest-question" placeholder="聞きたいこと(空でもOK)。下の人を押すと呼びます">
+            <div id="guest-list"></div>
+          </div>
+          <button id="clear">会話を消す</button>
+          <button id="more">▶ 談話スタート</button>
+        </span>
+      </header>
+      <div id="photos"></div>
+      <details id="overview-box">
+        <summary>展覧会のテキスト(貼ったら「談話スタート」)</summary>
+        <textarea id="overview" rows="6" placeholder="V1でコピーしたテキストや、会場の挨拶文を貼り付け"></textarea>
+      </details>
+      <div id="log"></div>
+    </div>
+  </main>
+  <script src="cast.js"></script>
+  <script src="lounge.js"></script>
+</body>
+</html>

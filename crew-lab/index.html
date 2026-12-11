@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crew Lab</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 200px 1fr 360px;
+    font-family: "Yu Gothic UI", "Hiragino Sans", sans-serif; background: #0f1424; color: #e8ecf8; }
+  aside, section { min-height: 0; display: flex; flex-direction: column; }
+  aside { border-right: 1px solid #27304d; padding: 12px; gap: 6px; overflow-y: auto; }
+  h1 { font-size: 15px; margin: 0 0 8px; letter-spacing: .08em; }
+  button { font: inherit; color: inherit; background: #222b48; border: 1px solid #37436b; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  button:hover { background: #2c3760; }
+  button:disabled { opacity: .45; cursor: default; }
+  .crew { display: flex; gap: 8px; align-items: center; text-align: left; background: transparent; border-color: transparent; }
+  .crew.on { background: #222b48; border-color: #6ea8ff; }
+  .crew .face { font-size: 24px; }
+  .crew small { display: block; opacity: .6; font-size: 11px; }
+  #log { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 80%; padding: 10px 14px; border-radius: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.crew-msg { align-self: flex-start; background: #1d2540; }
+  .msg.user { align-self: flex-end; background: #2f4a86; }
+  .memory { align-self: flex-start; display: flex; gap: 8px; align-items: center; font-size: 12px; color: #ffe29a; margin-top: -6px; }
+  .memory button { font-size: 11px; padding: 2px 8px; }
+  .hint { opacity: .6; margin: auto; text-align: center; line-height: 2; }
+  form#send { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #27304d; }
+  textarea, input, select { font: inherit; color: inherit; background: #151c33; border: 1px solid #37436b; border-radius: 8px; padding: 8px 10px; }
+  #input { flex: 1; resize: none; }
+  #searchLabel { display: flex; align-items: center; gap: 4px; font-size: 13px; white-space: nowrap; cursor: pointer; }
+  .msg a { color: #9cc4ff; }
+  #error { color: #ff9d9d; font-size: 13px; padding: 0 14px; }
+  #side { border-left: 1px solid #27304d; padding: 12px; gap: 8px; }
+  #note { flex: 1; resize: none; font-size: 13px; line-height: 1.7; }
+  .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .small { font-size: 11px; opacity: .6; overflow-wrap: anywhere; }
+  dialog { width: min(480px, 92vw); background: #161d35; color: inherit; border: 1px solid #37436b; border-radius: 14px; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog label { display: block; margin: 10px 0 4px; font-size: 13px; }
+  dialog input, dialog textarea { width: 100%; }
+  #faces { display: flex; flex-wrap: wrap; gap: 4px; }
+  #faces button { font-size: 22px; padding: 3px 6px; }
+  #faces button.on { border-color: #6ea8ff; background: #2f4a86; }
+  @media (max-width: 900px) { body { grid-template-columns: 130px 1fr; grid-template-rows: 62vh 38vh; } #side { grid-column: 1 / 3; border-top: 1px solid #27304d; } }
+</style>
+</head>
+<body>
+<aside>
+  <h1>CREW LAB</h1>
+  <div id="list"></div>
+  <button id="new">＋ クルーを迎える</button>
+</aside>
+<section>
+  <div id="log"></div>
+  <div id="error"></div>
+  <form id="send">
+    <textarea id="input" rows="2" placeholder="話しかける(Enter で送信、Shift+Enter で改行)"></textarea>
+    <label id="searchLabel" title="ウェブを検索してから答えます。遅くなり、利用枠も多く使います"><input type="checkbox" id="search"> 調べて話す</label>
+    <select id="model" title="使うモデル">
+      <option value="sonnet">Sonnet</option>
+      <option value="haiku">Haiku(軽い)</option>
+      <option value="opus">Opus(重い)</option>
+    </select>
+    <button id="go">送る</button>
+  </form>
+</section>
+<section id="side">
+  <div class="row"><strong>人格ノート</strong>
+    <span><button id="reload">読み直す</button> <button id="save" disabled>保存</button></span></div>
+  <textarea id="note" spellcheck="false"></textarea>
+  <div class="small" id="file"></div>
+</section>
+
+<dialog id="dlg">
+  <form method="dialog" id="newForm">
+    <strong>クルーを迎える</strong>
+    <label>名前</label><input id="f-name" required>
+    <label>顔</label><div id="faces"></div>
+    <label>人となり</label><textarea id="f-person" rows="4" placeholder="どんな人か。何に目が行くか"></textarea>
+    <label>その言葉(口調の手がかり)</label><textarea id="f-words" rows="4"></textarea>
+    <div class="row" style="margin-top:14px"><button type="button" id="cancel">やめる</button><button>迎える</button></div>
+  </form>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const FACES = ['👩🏻','👩🏼‍🎨','👩🏽‍🔬','👩🏾‍🏫','👩🏿‍💻','👨🏻‍🏫','👨🏼','👨🏽‍🌾','👨🏾‍🎨','👨🏿‍🔬','🧑🏽‍🎤','👧🏾','👦🏻','👵🏼','👴🏿','🧓🏽','🧕🏽','👳🏾‍♂️','👩🏻‍🦽','👨🏾‍🦯','🧑🏼‍🦰','👩🏿‍🦱','🐈‍⬛','🦉'];
+let current = null;   // 開いているクルー
+let noteDirty = false;
+const sending = new Set();
+const searching = new Set();
+const drafts = new Map();
+let face = FACES[0];
+
+async function api(url, body) {
+  const res = await fetch(url, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : undefined)
+    .catch(() => { throw new Error('サーバーにつながりません。start.cmd を起動してください'); });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error);
+  return json;
+}
+
+const showError = (e) => { $('error').textContent = e ? e.message : ''; };
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+async function loadList() {
+  const crews = await api('/api/crews');
+  $('list').replaceChildren(...crews.map((c) => {
+    const b = el('button', 'crew' + (current?.id === c.id ? ' on' : ''));
+    const label = el('span', '', c.name);
+    label.append(el('small', '', `覚えたこと ${c.memories}`));
+    b.append(el('span', 'face', c.avatar), label);
+    b.onclick = () => open(c.id).catch(showError);
+    return b;
+  }));
+  return crews;
+}
+
+async function open(id, { keepNote = false } = {}) {
+  if (current && current.id !== id) {
+    if (noteDirty && !confirm('ノートの変更はまだ保存していません。破棄して移りますか?')) return;
+    drafts.set(current.id, $('input').value);
+    $('input').value = drafts.get(id) || '';
+    noteDirty = false;
+  }
+  const data = await api(`/api/crews/${id}`);
+  const switched = current?.id !== id;
+  // 書きかけのノートは上書きしない(保存の時にサーバー側で食い違いを知らせる)
+  if (switched || !noteDirty || !keepNote) {
+    $('note').value = data.note;
+    noteDirty = false;
+    $('save').disabled = true;
+    current = data;
+  } else {
+    current = { ...data, noteHash: current.noteHash };
+  }
+  $('file').textContent = data.file;
+  showError();
+  renderLog();
+  await loadList();
+}
+
+// URL だけをリンクにする。ほかは文字のまま入れる
+function appendLinked(node, text) {
+  text.split(/(https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+)/).forEach((part, i) => {
+    if (i % 2 === 0) return node.append(part);
+    const a = el('a', '', part);
+    a.href = part;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    node.append(a);
+  });
+}
+
+function renderLog(pending) {
+  const nodes = [];
+  for (const m of current.chat) {
+    const bubble = el('div', 'msg ' + (m.role === 'user' ? 'user' : 'crew-msg'));
+    appendLinked(bubble, m.text);
+    nodes.push(bubble);
+    if (m.memory) {
+      const row = el('div', 'memory');
+      const kept = current.note.split('\n').includes(m.memory);
+      row.append(el('span', '', (kept ? '📝 ノートに書いた: ' : '(ノートから消した): ') + m.memory.replace(/^- \S+ /, '')));
+      if (kept) {
+        const b = el('button', '', '忘れてもらう');
+        b.onclick = () => api(`/api/crews/${current.id}/forget`, { line: m.memory })
+          .then(() => open(current.id, { keepNote: true })).catch(showError);
+        row.append(b);
+      }
+      nodes.push(row);
+    }
+  }
+  if (sending.has(current.id)) {
+    if (pending) nodes.push(el('div', 'msg user', pending));
+    nodes.push(el('div', 'msg crew-msg', searching.has(current.id) ? '調べています…(1 分ほどかかることがあります)' : '…'));
+  }
+  if (!nodes.length) nodes.push(el('div', 'hint', `${current.avatar} ${current.name}\n話しかけてみてください`));
+  $('log').replaceChildren(...nodes);
+  $('log').scrollTop = $('log').scrollHeight;
+  $('go').disabled = sending.has(current.id);
+}
+
+$('send').onsubmit = async (e) => {
+  e.preventDefault();
+  const message = $('input').value.trim();
+  if (!message || !current || sending.has(current.id)) return;
+  const id = current.id;
+  sending.add(id);
+  const search = $('search').checked;
+  if (search) searching.add(id); else searching.delete(id);
+  $('input').value = '';
+  showError();
+  renderLog(message);
+  try {
+    await api(`/api/crews/${id}/chat`, { message, model: $('model').value, search });
+    sending.delete(id);
+    if (current.id === id) await open(id, { keepNote: true });
+    else await loadList();
+  } catch (err) {
+    sending.delete(id);
+    if (current.id === id) {
+      $('input').value = message;
+      renderLog();
+      showError(err);
+    } else drafts.set(id, message);
+  }
+};
+
+$('input').onkeydown = (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('send').requestSubmit(); }
+};
+$('note').oninput = () => { noteDirty = true; $('save').disabled = false; };
+$('save').onclick = async () => {
+  try {
+    await api(`/api/crews/${current.id}/note`, { note: $('note').value, baseHash: current.noteHash });
+    noteDirty = false;
+    await open(current.id);
+  } catch (e) { showError(e); }
+};
+$('reload').onclick = () => {
+  if (noteDirty && !confirm('書きかけの変更を破棄して読み直しますか?')) return;
+  noteDirty = false;
+  open(current.id).catch(showError);
+};
+
+$('faces').append(...FACES.map((f, i) => {
+  const b = el('button', i === 0 ? 'on' : '', f);
+  b.type = 'button';
+  b.onclick = () => { face = f; [...$('faces').children].forEach((c) => c.classList.toggle('on', c === b)); };
+  return b;
+}));
+$('new').onclick = () => $('dlg').showModal();
+$('cancel').onclick = () => $('dlg').close();
+$('newForm').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const crew = await api('/api/crews', { name: $('f-name').value, avatar: face, person: $('f-person').value, words: $('f-words').value });
+    $('dlg').close();
+    e.target.reset();
+    await open(crew.id);
+  } catch (err) { $('dlg').close(); showError(err); }
+};
+
+loadList().then((crews) => crews[0] && open(crews[0].id)).catch(showError);
+</script>
+</body>
+</html>
