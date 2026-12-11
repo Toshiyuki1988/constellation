@@ -121,6 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (els.groupViewingBtn) els.groupViewingBtn.addEventListener('click', toggleGroupViewing);
   els.commentHistoryBtn = document.getElementById('comment-history-btn');
   if (els.commentHistoryBtn) els.commentHistoryBtn.addEventListener('click', openCommentHistory);
+  document.getElementById('copy-session-text-btn')?.addEventListener('click', copySessionText);
   els.driveQuotaBtn = document.getElementById('drive-quota-btn');
   if (els.driveQuotaBtn) els.driveQuotaBtn.addEventListener('click', () => refreshDriveQuota());
   els.offlineIndicatorBtn = document.getElementById('offline-indicator-btn');
@@ -3260,6 +3261,36 @@ function collectSessionTextContext(sessionId, sources, depth = 0) {
       }
     });
   return lines.join('\n');
+}
+
+/** 中のセッションも含めて読み込む(テキストの抜け落ちを防ぐ) */
+async function loadSessionTree(sessionId, depth = 0) {
+  if (depth > 10) return;
+  await ensureSessionLoaded(sessionId);
+  const children = state.cards.filter((c) => c.sessionId === sessionId && c.mediaType === 'session');
+  for (const child of children) await loadSessionTree(child.refSessionId, depth + 1);
+}
+
+/** 今のセッションのテキストをまとめてクリップボードへコピーする(外へ貼る用なので出典番号は外す) */
+async function copySessionText() {
+  const sessionId = state.folderId ? activeSessionId() : null;
+  if (!sessionId) {
+    setStatus('コピーするセッションに入ってから押してください', { important: true });
+    return;
+  }
+  setStatus('テキストを集めています…', { busy: true });
+  const textPromise = loadSessionTree(sessionId)
+    .then(() => collectSessionTextContext(sessionId, []).replace(/\[出典\d+\]/g, ''));
+  try {
+    // Safariは、読み込みを待った後のwriteText()を拒むため、中身をPromiseのまま渡す
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/plain': textPromise.then((text) => new Blob([text], { type: 'text/plain' })),
+    })]);
+    setStatus(`テキストをコピーしました(${(await textPromise).length}文字)`, { important: true });
+  } catch (err) {
+    console.warn('テキストのコピーに失敗しました', err);
+    setStatus(`コピーできませんでした: ${err.message}`, { important: true });
+  }
 }
 
 /** 与えたdata URL(サムネイル)をGeminiに渡せる{base64, mimeType}の形に分解する */
