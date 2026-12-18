@@ -261,7 +261,7 @@ ${candidates.map(describe).join('\n')}
 ${contextText(ex)}
 ${earlier ? `\n前の会話の終わり(同じ話は繰り返さない。続きか、別の所に目を向ける):\n${earlier}\n` : ''}
 ${RULES}
-- 全部で7〜9発言。写真の具体的な所(色、形、位置、物)に触れる
+- 全部で7〜9発言。${ex.images.length ? '写真の具体的な所(色、形、位置、物)に触れる' : '資料に書かれた具体的な記述に触れる'}
 - 持ち主への質問を2〜3回、会話の中に散らす。その発言に "ask": true と、短い返事の候補 "choices" を2〜3個付ける
 - 質問は、現場で何を感じたか、どちらの意見に近いか、なぜ撮ったか・書き留めたかなど、持ち主にしか答えられないこと
 - 持ち主は答えないこともある。質問の次の発言は返事を待たず、仲間同士でそのまま話を進める
@@ -589,6 +589,24 @@ async function createFromText() {
   openExhibition(ex.id);
 }
 
+// 星座の画面から呼ぶ。同じ展覧会の会話が無ければ、そのまま話し始める
+let storeReady = null;
+async function startFromConstellation({ id, name, overview, images }) {
+  await storeReady;
+  const small = [];
+  for (const url of images) small.push(await shrinkImage(url));
+  let ex = store.exhibitions.find((e) => e.id === id);
+  if (!ex) {
+    ex = { id, memos: [], talk: [] };
+    store.exhibitions.unshift(ex);
+  }
+  Object.assign(ex, { name, overview, images: small });
+  await saveStore();
+  openExhibition(id);
+  $('overview-box').open = false; // 会話を先に見せる
+  if (!ex.talk.length) await runTalk(ex);
+}
+
 function init() {
   $('key').value = localStorage.getItem(KEY_STORAGE) || '';
   $('key-box').open = !$('key').value;
@@ -606,17 +624,18 @@ function init() {
   document.addEventListener('click', () => { $('guest-box').hidden = true; });
   renderGuests();
   renderUsage();
+  if (location.search === '?embed') document.body.classList.add('embed');
   $('create-text').onclick = createFromText;
   $('overview').oninput = () => {
     if (!current) return;
     current.overview = $('overview').value;
     saveStore();
   };
-  loadStore().then((saved) => {
+  storeReady = loadStore().then((saved) => {
     if (saved) store = { ...store, ...saved };
     renderUsage();
     renderList();
-    if (store.exhibitions[0]) openExhibition(store.exhibitions[0].id);
+    if (store.exhibitions[0] && !document.body.classList.contains('embed')) openExhibition(store.exhibitions[0].id);
   }).catch(() => setStatus('保存した記録を読めませんでした'));
 }
 
