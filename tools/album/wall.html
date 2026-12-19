@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+html,body{margin:0;height:100%;background:#f4f3f0;color:#111;font:14px/1.7 'Yu Gothic UI','Zen Kaku Gothic New',sans-serif}
+body{display:flex;flex-direction:column}
+header{padding:12px 20px;background:#fff;border-bottom:1px solid #0002;display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+header a{color:#111}header h1{font:600 18px 'Yu Mincho',serif;margin:0}header small{color:#666}
+#wall{flex:1;display:flex;align-items:center;gap:7vw;overflow:auto hidden;padding:0 8vw}
+.room{flex:none;align-self:stretch;display:flex;flex-direction:column;justify-content:center;border-left:1px solid #111;padding-left:18px;width:250px}
+.room h2{font:600 22px/1.5 'Yu Mincho',serif;margin:0 0 6px}
+figure{flex:none;margin:0;cursor:zoom-in}
+figure img{display:block;height:58vh;box-shadow:0 10px 24px #0002;background:#fff}
+figcaption{margin-top:10px;font-size:12px;color:#666}
+#pop{position:fixed;inset:0;background:#000d;display:none}
+#pop.open{display:flex}
+#view{flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none}
+#view img{max-width:96%;max-height:94%;user-select:none;-webkit-user-drag:none;cursor:grab}
+#read{position:fixed;inset:0;background:#f4f3f0;overflow:auto;display:none;padding:56px 20px 80px}
+#read.open{display:block}#read article{max-width:42em;margin:0 auto;font:16px/2 'Yu Mincho',serif}
+#read h1{font-size:22px;line-height:1.6}#read h2{font-size:17px;margin-top:2.2em}#read a{color:#111}#read button{position:fixed;left:14px;top:10px;font-size:22px;background:#fff;border:0;border-radius:50%;width:38px;height:38px;cursor:pointer}
+.essay{flex:none;width:230px;height:58vh;box-sizing:border-box;background:#fff;border:0;box-shadow:0 10px 24px #0002;padding:24px;text-align:left;font:15px/2 'Yu Mincho',serif;cursor:pointer}
+aside{width:min(380px,40vw);background:#fff;overflow:auto;padding:20px;white-space:pre-wrap;box-sizing:border-box}
+#close{position:fixed;left:14px;top:10px;font-size:22px;background:#fff;border:0;border-radius:50%;width:38px;height:38px;cursor:pointer}
+@media(max-width:700px){#pop.open{flex-direction:column}aside{width:100%;height:38%}}
+</style></head><body>
+<header><a href="../地図.html">← 地図</a><h1>__TITLE__</h1><small>__SUB__</small></header>
+<div id="wall"></div>
+<div id="pop"><div id="view"><img alt=""></div><aside></aside><button id="close">✕</button></div>
+<div id="read"><button>✕</button><article></article></div>
+<script>
+const D=__DATA__;
+const wall=document.getElementById('wall'),pop=document.getElementById('pop'),view=document.getElementById('view'),big=view.querySelector('img'),side=pop.querySelector('aside');
+const el=(tag,parent,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;parent.append(e);return e;};
+let z=1,x=0,y=0,drag=null,now=0;
+const list=[];
+const paint=()=>big.style.transform=`translate(${x}px,${y}px) scale(${z})`;
+function open(i){now=(i+list.length)%list.length;const it=list[now];z=1;x=y=0;paint();big.src=it.src;side.textContent='';
+ el('b',side,it.label);el('div',side,it.text?'\n'+it.text+'\n\n(機械の読み取り。誤りがあります)':'');side.scrollTop=0;pop.classList.add('open');}
+const reader=document.getElementById('read'),art=reader.querySelector('article');
+function read(md){art.textContent='';for(const line of md.split('\n')){if(!line.trim())continue;const m=line.match(/^(##?|-) (.*)$/),e=el(!m?'p':m[1]==='#'?'h1':m[1]==='##'?'h2':'div',art);
+ (m?m[2]:line).split(/(\[[^\]]+\]\(https?:[^)]+\))/).forEach(s=>{const l=s.match(/^\[([^\]]+)\]\((.+)\)$/);if(l){const a=el('a',e,l[1]);a.href=l[2];a.target='_blank';a.rel='noreferrer';}else e.append(s);});}
+ reader.classList.add('open');reader.scrollTop=0;}
+reader.querySelector('button').onclick=()=>reader.classList.remove('open');
+addEventListener('keydown',e=>{if(e.key==='Escape')reader.classList.remove('open');});
+for(const room of D.rooms){const head=el('div',wall);head.className='room';el('h2',head,room.title);el('div',head,room.artist);if(room.note)el('small',head,room.note);
+ for(const it of room.items){const i=list.push(it)-1,f=el('figure',wall),img=el('img',f);img.src=it.thumb;img.alt=it.label;img.loading='lazy';img.width=it.w;img.height=it.h;img.style.width='auto';el('figcaption',f,it.label);f.onclick=()=>open(i);}
+ if(room.essay){const b=el('button',wall,room.essay.split('\n')[0].replace(/^# /,'')+'\n\n— 論考を読む');b.className='essay';b.style.whiteSpace='pre-wrap';b.onclick=()=>read(room.essay);}}
+wall.addEventListener('wheel',e=>{wall.scrollLeft+=e.deltaY+e.deltaX;e.preventDefault();},{passive:false});
+view.addEventListener('wheel',e=>{e.preventDefault();z=Math.min(8,Math.max(1,z*(e.deltaY<0?1.2:1/1.2)));if(z===1)x=y=0;paint();},{passive:false});
+view.onpointerdown=e=>{drag=[e.clientX-x,e.clientY-y];view.setPointerCapture(e.pointerId);};
+view.onpointermove=e=>{if(drag&&z>1){x=e.clientX-drag[0];y=e.clientY-drag[1];paint();}};
+view.onpointerup=view.onpointercancel=()=>drag=null;
+view.ondblclick=()=>{z=1;x=y=0;paint();};
+document.getElementById('close').onclick=()=>pop.classList.remove('open');
+addEventListener('keydown',e=>{if(!pop.classList.contains('open'))return;if(e.key==='Escape')pop.classList.remove('open');if(e.key==='ArrowRight')open(now+1);if(e.key==='ArrowLeft')open(now-1);});
+</script></body></html>

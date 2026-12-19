@@ -1,0 +1,153 @@
+# 年ごとのアルバム(D:\Constellation_Album\年)を作り直す: 地図.html と、展覧会ごとのページ
+# 各展覧会フォルダの 情報.json が元。写真と、手で直す 記録.md は変えない(記録.md は無い時だけ作る)
+# 使い方: python make.py [年のフォルダ]
+import json, math, pathlib, re, shutil, sys
+from urllib.parse import quote, unquote
+from PIL import Image, ImageOps
+
+here = pathlib.Path(__file__).parent
+proto = pathlib.Path('D:/Constellation_V2')
+year = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'D:/Constellation_Album/2026')
+
+def read_const(path):
+    text = path.read_text(encoding='utf-8')
+    line = next(l for l in text.splitlines() if l.startswith('const D='))
+    return text, line, json.loads(line[8:].rstrip(';'))
+
+def js(data):
+    return json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
+
+def sub(s, old, new):
+    assert old in s, old
+    return s.replace(old, new)
+
+def thumb(f, folder):
+    out = folder / '縮小' / f.name
+    out.parent.mkdir(exist_ok=True)
+    if not out.exists():
+        with Image.open(f) as im:
+            im = ImageOps.exif_transpose(im).convert('RGB')
+            im.thumbnail((1200, 1200))
+            im.save(out, quality=82)
+    with Image.open(out) as im:
+        return out, im.size
+
+def wall_page(folder, info):
+    rooms = []
+    for room in info['rooms']:
+        items = []
+        for name, label in room['photos']:
+            _, (w, h) = thumb(folder / name, folder)
+            t = folder / '読み取り' / (pathlib.Path(name).stem + '.txt')
+            text = t.read_text(encoding='utf-8').strip() if t.exists() and label.startswith('解説') else ''
+            items.append({'src': quote(name), 'thumb': '縮小/' + quote(name), 'w': w, 'h': h, 'label': label, 'text': text})
+        essay = (folder / room['essay']).read_text(encoding='utf-8') if room.get('essay') else ''
+        rooms.append({'essay': essay, 'title': room['title'], 'artist': room['artist'], 'note': room.get('note', ''), 'items': items})
+    html = (here / 'wall.html').read_text(encoding='utf-8')
+    html = html.replace('__TITLE__', info['title']).replace('__SUB__', f"{info['venue']} / 見た日 {info['date']}")
+    (folder / info['page']).write_text(html.replace('__DATA__', js({'rooms': rooms})), encoding='utf-8')
+    note = folder / '記録.md'
+    if not note.exists():
+        out = [f"# {info['title']}", '', f"- 会場: {info['venue']}", f"- 見た日: {info['date']}(写真の撮影日)"]
+        for room in rooms:
+            out += ['', f"## {room['title']} / {room['artist']}", '', room['note'], f"出典: {info['rooms'][rooms.index(room)].get('url', '')}"]
+        out += ['', '## 感想', '', '', '## 解説の読み取り(機械の読み取りのまま。誤りがあります)']
+        for room in rooms:
+            for it in room['items']:
+                if it['text']:
+                    out += ['', f"### {it['label']}", '', it['text']]
+        note.write_text('\n'.join(out) + '\n', encoding='utf-8')
+
+def maze_page(folder, info):
+    if (folder / info['page']).exists():
+        return
+    maze, line, D = read_const(proto / 'kyoto-map' / 'maze.html')
+    for it in D['items']:
+        if it.get('img'):
+            it['img'] = '縮小/' + unquote(it['img'].rsplit('/', 1)[1])
+            assert (folder / it['img']).exists() and (folder / '写真' / it['img'].split('/')[1]).exists(), it['img']
+    maze = maze.replace(line, 'const D=' + js(D) + ';')
+    maze = sub(maze, "src.replace('_ndlocr/_thumbs/','/')", "src.replace('縮小/','写真/')")
+    maze = sub(maze, 'href="kyoto.html"', 'href="../地図.html"')
+    (folder / info['page']).write_text(maze, encoding='utf-8')
+    note = folder / '記録.md'
+    if not note.exists():
+        out = [f"# {info['title']}", '', f"- 会場: {info['venue']}", f"- 見た日: {info['date']}(写真の撮影日)", '', '## 感想', '', '',
+               '## 解説板の読み取り(機械の読み取りのまま。誤りがあります)']
+        for room in D['rooms']:
+            for p in room:
+                out += ['', f"### {p['title'] or '(題なし)'}", ''] + p['text']
+        note.write_text('\n'.join(out) + '\n', encoding='utf-8')
+
+infos = []
+for folder in sorted(p for p in year.iterdir() if (p / '情報.json').exists()):
+    info = json.loads((folder / '情報.json').read_text(encoding='utf-8'))
+    (maze_page if info['form'] == '迷宮' else wall_page)(folder, info)
+    infos.append((folder, info))
+infos.sort(key=lambda x: x[1]['date'])
+
+page, line, M = read_const(proto / 'kyoto-map' / 'mock' / 'map2026-ab.html')
+ky = 111000.0
+kx = ky * math.cos(math.radians(35.01))
+album, visits = {}, {}
+for folder, info in infos:
+    name = info['venue']
+    if not any(p[3] == name for p in M['points']):
+        M['points'].append([round((info['lon'] - 135.76) * kx), round((35.01 - info['lat']) * ky), 'gallery', name, 9, info.get('url', ''), info.get('address', '')])
+    album.setdefault(name, []).append([f"{info['date']} {info['title']}", quote(f"{folder.name}/{info['page']}")])
+    visits.setdefault(info['date'], []).append(name)
+M['album'] = album
+maze = next(((f, i) for f, i in infos if i['form'] == '迷宮'), None)
+# 会場ごとの札: いちばん新しい展覧会の写真(情報.json の cover があればそれ)
+M['thumbs'] = {}
+for folder, info in infos:
+    if info.get('cover'):
+        img = info['cover']
+    elif info['form'] == '迷宮':
+        img = unquote(next(i['img'] for i in read_const(folder / info['page'])[2]['items'] if i.get('img')))
+    else:
+        img = '縮小/' + next(n for r in info['rooms'] for n, label in r['photos'] if not label.startswith('解説'))
+    assert (folder / img).exists(), img
+    M['thumbs'][info['venue']] = [quote(f'{folder.name}/{img}'), ('迷宮' if info['form'] == '迷宮' else '展示') + ' →']
+M.pop('cover', None)
+page = page.replace(line, 'const D=' + js(M) + ';')
+page = re.sub(r'<link href="https://fonts\.googleapis\.com[^>]*>\n?', '', page)
+page = page.replace("'Fraunces',serif", "'Yu Mincho',serif")
+page = sub(page, '<title>ConstellationMap2026 モック</title>', '<title>ConstellationMap2026</title>')
+page = re.sub(r'<div class="toolbar">.*?</div>', '<div class="toolbar"><button id="star"><b>✦</b>星座</button></div>', page, flags=re.S)
+# 迷宮だけの札をやめて、記録のある会場すべてに写真の札を出す
+page = sub(page, "if(D.door&&on.kg){const [x,y]=at(D.door);boxes.push([x+26,y-88,x+92,y-16]);}",
+    """const cards=Object.keys(D.album).map(n=>{const [x,y]=at(byName(n));return {n,x,y};});
+ for(const c of cards){const s=cards.some(o=>o!==c&&o.x>=c.x&&o.x-c.x<150)?-1:1;c.cx=c.x+s*48;c.cy=c.y-58;boxes.push([c.cx-32,c.cy-36,c.cx+32,c.cy+36]);}""")
+page, n = re.subn(r" if\(D\.door&&on\.kg&&!sky\)\{.*?g\.restore\(\);\}\n", lambda m: """ thumbs=[];for(const c of cards){const [src,label]=D.thumbs[c.n];let im=pics[src];if(!im){im=pics[src]=new Image();im.onload=draw;im.src=src;}
+  g.save();g.globalAlpha=sky&&!today.has(c.n)?.35:1;g.strokeStyle='#0006';g.beginPath();g.moveTo(c.x,c.y);g.lineTo(c.cx,c.cy+24);g.stroke();
+  g.translate(c.cx,c.cy);g.rotate(-.04);g.shadowColor='#0000002a';g.shadowBlur=14;g.shadowOffsetY=5;g.fillStyle='#fff';g.fillRect(-30,-34,60,66);g.shadowColor='transparent';
+  if(im.complete&&im.width){const k=Math.max(50/im.width,42/im.height),w=50/k,h=42/k;g.drawImage(im,(im.width-w)/2,(im.height-h)/2,w,h,-25,-29,50,42);}
+  g.fillStyle='#000';g.font='10px "IBM Plex Mono","Zen Kaku Gothic New",monospace';g.textAlign='center';g.textBaseline='middle';g.fillText(label,0,23);g.restore();thumbs.push(c);}
+""", page, flags=re.S)
+assert n == 1
+page = sub(page, "let door=null;", "let door=null,thumbs=[];const pics={};")
+page, n = re.subn(r" if\(door&&Math\.abs.*?return;\}\n", lambda m: """ const c=thumbs.find(c=>Math.abs(c.cx-e.clientX)<30&&Math.abs(c.cy-e.clientY)<33);
+ if(c){const list=D.album[c.n];if(list.length===1)location.href=list[0][1];else show(byName(c.n));return;}
+""", page)
+assert n == 1
+page = sub(page, "const KEY='map2026-mock-visits';", "const KEY='album%s-visits';" % year.name)
+# 見本の日の代わりに、写真のある訪問を入れる
+last = infos[-1][1]['date']
+page, n = re.subn(r"visits\[SAMPLE\]=\[[^\n]*\n", lambda m: f"for(const [k,v] of Object.entries({js(visits)}))visits[k]=[...new Set([...v,...(visits[k]||[])])];\n", page)
+assert n == 1
+page = sub(page, "let day=SAMPLE,", f"let day='{last}',")
+page = sub(page, "const o={...visits};delete o[SAMPLE];", "const o={...visits};")
+page = page.replace('day=SAMPLE', f"day='{last}'")
+# 記録のある会場は、分類の表示が切れていても出し、開くと展覧会へ行けるようにする
+page = sub(page, "if(!on[kind]||today.has(name))continue;", "if((!on[kind]&&!D.album[name])||today.has(name))continue;")
+page = sub(page, " const link=(s,u)=>", " for(const [t,h] of D.album[name]||[])add('button','開く: '+t).onclick=()=>location.href=h;\n const link=(s,u)=>")
+(year / '地図.html').write_text(page, encoding='utf-8')
+(year.parent / 'Duetへの依頼文.txt').write_text('''鑑賞スケジュールは「予定.csv」(UTF-8)1つにまとめてください。
+列: 展覧会名, 会場名, 住所, 開始日, 終了日, 開館時間, 休館日, 料金, 公式URL, 情報を確認した日, 未確認の点
+・公式サイトで確認できた事実だけを書き、確認できない項目は空欄にして「未確認の点」に書く
+・画像や紹介文は転載しない(公式URLだけでよい)
+・私の写真や感想は使わない
+・Duet のタスクの中で完結させ、Claude Code のセッションは起動しない
+''', encoding='utf-8')
+print('展覧会', len(infos), '訪問', visits)

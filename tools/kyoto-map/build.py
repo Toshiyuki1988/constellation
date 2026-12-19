@@ -176,7 +176,8 @@ if src.exists():
                 items.append({'img': '../LINDER%20STERLING_ndlocr/' + c['img'], 'title': title, 'time': c['time'], 'room': len(rooms) - 1, 'own': own})
             elif c.get('title'):
                 sent = next((t.split('。')[0] + '。' for ja, t in c['paras'] if ja and '。' in t), '')
-                with Image.open(src.parent / '_thumbs' / (pathlib.Path(c['id']).stem + '.jpg')) as im:
+                small = src.parent / '_thumbs' / (pathlib.Path(c['id']).stem + '.jpg')  # 解説板の縮小版は無いことがある
+                with Image.open(small if small.exists() else base.parent / 'LINDER STERLING' / c['id']) as im:
                     wall = ImageStat.Stat(im.convert('RGB').resize((60, 80))).median  # 解説板の写真は、ほとんどが壁の色
                 items.append({'title': c['title'], 'text': sent, 'time': c['time'], 'room': len(rooms) - 1, 'wall': '#%02x%02x%02x' % tuple(wall)})
     maze = (base / 'maze_template.html').read_text(encoding='utf-8')
