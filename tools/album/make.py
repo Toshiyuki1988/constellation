@@ -143,6 +143,24 @@ page = page.replace('day=SAMPLE', f"day='{last}'")
 page = sub(page, "if(!on[kind]||today.has(name))continue;", "if((!on[kind]&&!D.album[name])||today.has(name))continue;")
 page = sub(page, " const link=(s,u)=>", " for(const [t,h] of D.album[name]||[])add('button','開く: '+t).onclick=()=>location.href=h;\n const link=(s,u)=>")
 (year / '地図.html').write_text(page, encoding='utf-8')
+# 幽霊: 部品をアルバムに置き、台詞をまとめ、各ページに住まわせる
+gdir = year.parent / 'ghost'
+gdir.mkdir(exist_ok=True)
+for name in ('ghost.js', 'server.mjs'):
+    shutil.copy2(here / 'ghost' / name, gdir / name)
+lines = []
+for folder, info in infos:
+    t = folder / '台詞.json'
+    said = json.loads(t.read_text(encoding='utf-8')) if t.exists() else {}
+    lines.append({'id': folder.name, 'title': info['title'], 'venue': info['venue'], 'date': info['date'], **said})
+(year / '幽霊.js').write_text('window.GHOST_DATA=' + js(lines) + ';\n', encoding='utf-8')
+for path, up in [(year / '地図.html', '')] + [(f / i['page'], '../') for f, i in infos]:
+    text = path.read_text(encoding='utf-8')
+    if 'ghost.js' not in text:
+        tags = f'<script src="{up}%E5%B9%BD%E9%9C%8A.js"></script><script src="{up}../ghost/ghost.js"></script>\n'
+        cut = text.rfind('</body>')
+        path.write_text(text + tags if cut < 0 else text[:cut] + tags + text[cut:], encoding='utf-8')
+(year.parent / '幽霊を起こす.cmd').write_bytes('@echo off\r\nchcp 65001 >nul\r\ncd /d "%~dp0"\r\nnode ghost\\server.mjs --open\r\npause\r\n'.encode('utf-8'))
 (year.parent / 'Duetへの依頼文.txt').write_text('''鑑賞スケジュールは「予定.csv」(UTF-8)1つにまとめてください。
 列: 展覧会名, 会場名, 住所, 開始日, 終了日, 開館時間, 休館日, 料金, 公式URL, 情報を確認した日, 未確認の点
 ・公式サイトで確認できた事実だけを書き、確認できない項目は空欄にして「未確認の点」に書く
