@@ -1,0 +1,152 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>CONSTELLATION</title><style>
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Zen Kaku Gothic New","Yu Gothic UI",sans-serif;color:#111}
+#view{position:absolute;inset:0;background:#fff radial-gradient(circle,#0000001f 1px,#0000 1px) 0 0/26px 26px;touch-action:none;cursor:grab;user-select:none}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+svg{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.line{stroke:#737373;stroke-width:2;opacity:.6}.hit{stroke:#0000;stroke-width:16;pointer-events:stroke;cursor:pointer}
+.tmp{stroke:#2e7d32;stroke-width:2;stroke-dasharray:5 4}
+.card{position:absolute;box-sizing:border-box;background:#fff;border:1px solid #00000021;border-radius:4px;box-shadow:0 6px 18px #0000001a;padding:8px;cursor:move;transition:box-shadow .15s}
+.card:hover{box-shadow:0 9px 24px #00000026}
+.card img{display:block;width:100%;pointer-events:none}
+.card time{display:block;font:11px/1.6 "IBM Plex Mono",Consolas,monospace;color:#8a8a8a;margin-top:4px}
+.text p{margin:0 0 .9em;font-size:13px;line-height:1.85}.text p.en{font-size:12px;color:#555;line-height:1.65}
+.text h2{font:600 17px/1.4 "Fraunces","Yu Mincho",serif;margin:2px 0 10px;padding-bottom:6px;border-bottom:1px solid #0000001a}
+.memo div{min-width:160px;min-height:3em;outline:0;font-size:14px;white-space:pre-wrap;cursor:text;user-select:text}
+.sel{box-shadow:0 0 0 2px #2e7d32,0 20px 44px #0000004d!important;z-index:5}
+.glow{box-shadow:0 0 0 3px #2e7d32,0 0 26px 8px #2e7d32a6!important}
+.ui{display:none}.sel .ui{display:block}
+.hex{position:absolute;width:64px;height:40px;clip-path:polygon(20% 0,80% 0,100% 50%,80% 100%,20% 100%,0 50%);background:#2e7d32;color:#fff;border:0;font:700 12px sans-serif;cursor:pointer;touch-action:none}
+.astr{left:50%;bottom:100%;transform:translate(-50%,-6px)}.del{right:0;top:100%;transform:translateY(6px);background:#b3402b}
+.size{position:absolute;right:-7px;bottom:-7px;width:12px;height:12px;background:#2e7d32;border:2px solid #fff;box-shadow:0 1px 3px #0006;cursor:nwse-resize;touch-action:none}
+nav{position:fixed;right:12px;bottom:12px;display:flex;gap:6px}
+nav button,nav label{font:13px sans-serif;background:#fff;border:1px solid #00000024;border-radius:18px;padding:7px 14px;box-shadow:0 4px 12px #0000001a;cursor:pointer}
+header{position:fixed;left:14px;top:10px;font:600 14px "Yu Mincho",serif;letter-spacing:.12em;pointer-events:none;background:#ffffffd9;padding:2px 8px;border-radius:4px}
+</style></head><body>
+<div id="view"><div id="world"><svg id="g"></svg></div></div>
+<header id="title"></header>
+<nav><button id="memo">テクスト</button><button id="all">全体</button><button id="save">書き出し</button><label>読み込み<input id="load" type="file" accept=".json" hidden></label></nav>
+<script>
+const D=__DATA__;
+const K='canvas:'+D.name, NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id), view=$('view'), world=$('world'), g=$('g');
+const S=Object.assign({box:{},links:[],hidden:[],gone:[],memos:[]},JSON.parse(localStorage.getItem(K)||'{}'));
+const keep=()=>localStorage.setItem(K,JSON.stringify(S,(k,v)=>k==='el'?undefined:v));
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
+const cards={}, auto=[];
+let V={x:0,y:0,k:1}, sel=null;
+
+function build(c){
+  const n=el('div','card '+c.type);n.dataset.id=c.id;
+  if(c.type==='photo'){const i=el('img');i.src=c.img;i.alt=c.id;n.append(i,el('time','',c.time));
+    i.onload=lines;n.ondblclick=()=>window.open(c.src);}
+  if(c.type==='text'){if(c.title)n.append(el('h2','',c.title));c.paras.forEach(([ja,t])=>n.append(el('p',ja?'':'en',t)));
+    n.append(el('time','',c.time));n.ondblclick=()=>window.open(c.src);}
+  if(c.type==='memo'){const d=el('div','',c.text);d.contentEditable='plaintext-only';
+    d.oninput=()=>{c.text=d.textContent;keep();lines();};d.onpointerdown=e=>e.stopPropagation();n.append(d,el('time','',c.time));}
+  const astr=el('button','hex ui astr','ASTR'),del=el('button','hex ui del','Delete'),size=el('i','ui size');
+  n.append(astr,del,size);world.append(n);
+  Object.assign(c,{el:n},S.box[c.id]||{});cards[c.id]=c;place(c);wire(c,astr,del,size);
+}
+const place=c=>Object.assign(c.el.style,{left:c.x+'px',top:c.y+'px',width:c.w+'px'});
+const remember=c=>{S.box[c.id]={x:c.x,y:c.y,w:c.w};keep();};
+const center=c=>[c.x+c.el.offsetWidth/2,c.y+c.el.offsetHeight/2];
+const key=(a,b)=>[a,b].sort().join('|');
+
+function draw(a,b,remove){
+  const [x1,y1]=center(a),[x2,y2]=center(b);
+  for(const cls of ['line','hit']){const l=document.createElementNS(NS,'line');
+    for(const [k,v] of Object.entries({x1,y1,x2,y2,class:cls}))l.setAttribute(k,v);
+    if(cls==='hit')l.onclick=()=>{if(confirm('この線を消しますか?'))remove();};g.append(l);}
+}
+function lines(){
+  g.textContent='';
+  auto.forEach(([a,b])=>{const k=key(a,b);if(cards[a]&&cards[b]&&!S.hidden.includes(k))draw(cards[a],cards[b],()=>{S.hidden.push(k);keep();lines();});});
+  S.links.forEach(([a,b],i)=>{if(cards[a]&&cards[b])draw(cards[a],cards[b],()=>{S.links.splice(i,1);keep();lines();});});
+}
+function select(c){if(sel)sel.el.classList.remove('sel');sel=c;if(c)c.el.classList.add('sel');}
+
+// ドラッグの共通処理。moved=false なら「押しただけ」
+function track(e,move,end){
+  const id=e.pointerId;let x=e.clientX,y=e.clientY,far=0;
+  const mv=m=>{if(m.pointerId!==id)return;const dx=m.clientX-x,dy=m.clientY-y;x=m.clientX;y=m.clientY;far+=Math.abs(dx)+Math.abs(dy);if(far>5)move(dx,dy,m);};
+  const up=u=>{if(u.pointerId!==id)return;removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(end)end(far>5,u);};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+}
+const toWorld=e=>[(e.clientX-V.x)/V.k,(e.clientY-V.y)/V.k];
+function wire(c,astr,del,size){
+  c.el.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button,.size'))return;e.stopPropagation();
+    const hold=setTimeout(()=>select(c),300);
+    track(e,(dx,dy)=>{clearTimeout(hold);c.x+=dx/V.k;c.y+=dy/V.k;place(c);lines();},moved=>{clearTimeout(hold);if(moved)remember(c);});
+  });
+  size.onpointerdown=e=>{e.stopPropagation();track(e,dx=>{c.w=Math.min(900,Math.max(140,c.w+dx/V.k));place(c);lines();},()=>remember(c));};
+  astr.onpointerdown=e=>{
+    e.stopPropagation();const l=document.createElementNS(NS,'line'),[x,y]=center(c);let over=null;
+    l.setAttribute('class','tmp');l.setAttribute('x1',x);l.setAttribute('y1',y);l.setAttribute('x2',x);l.setAttribute('y2',y);g.append(l);
+    track(e,(dx,dy,m)=>{const [x2,y2]=toWorld(m);l.setAttribute('x2',x2);l.setAttribute('y2',y2);
+      const t=document.elementFromPoint(m.clientX,m.clientY)?.closest('.card');
+      if(over)over.classList.remove('glow');over=t&&t!==c.el?t:null;if(over)over.classList.add('glow');},
+    ()=>{if(over){const id=over.dataset.id;over.classList.remove('glow');if(!S.links.some(p=>key(...p)===key(c.id,id))){S.links.push([c.id,id]);keep();}}select(null);lines();});
+  };
+  del.onclick=()=>{if(!confirm('このカードを星座から外しますか?(写真ファイルは消えません)'))return;
+    S.gone.push(c.id);S.links=S.links.filter(p=>!p.includes(c.id));c.el.remove();delete cards[c.id];sel=null;keep();lines();};
+}
+
+const apply=()=>{world.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.k})`;
+  view.style.backgroundPosition=`${V.x}px ${V.y}px`;view.style.backgroundSize=`${Math.max(13,26*V.k)}px ${Math.max(13,26*V.k)}px`;};
+function fit(){
+  const all=Object.values(cards);if(!all.length)return;
+  const x0=Math.min(...all.map(c=>c.x)),y0=Math.min(...all.map(c=>c.y));
+  const x1=Math.max(...all.map(c=>c.x+c.el.offsetWidth)),y1=Math.max(...all.map(c=>c.y+c.el.offsetHeight));
+  V.k=Math.min(1,(innerWidth-60)/(x1-x0),(innerHeight-100)/(y1-y0));
+  V.x=(innerWidth-(x0+x1)*V.k)/2;V.y=(innerHeight-(y0+y1)*V.k)/2;apply();
+}
+function zoom(x,y,f){const k=Math.min(3,Math.max(.03,V.k*f));V.x=x-(x-V.x)*k/V.k;V.y=y-(y-V.y)*k/V.k;V.k=k;apply();}
+view.addEventListener('wheel',e=>{e.preventDefault();zoom(e.clientX,e.clientY,Math.exp(-e.deltaY*.0012));},{passive:false});
+const fingers=new Map();let lastTap=0;
+view.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.card,.hit'))return;
+  select(null);fingers.set(e.pointerId,[e.clientX,e.clientY]);
+  track(e,(dx,dy,m)=>{
+    const before=[...fingers.values()];fingers.set(m.pointerId,[m.clientX,m.clientY]);
+    if(fingers.size<2){V.x+=dx;V.y+=dy;apply();return;}
+    const now=[...fingers.values()],d=p=>Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);
+    zoom((now[0][0]+now[1][0])/2,(now[0][1]+now[1][1])/2,d(now)/d(before));
+  },moved=>{fingers.delete(e.pointerId);if(moved)return;if(Date.now()-lastTap<350)fit();lastTap=Date.now();});
+});
+
+// 初期配置: 章ごとに本文カードを置き、その右に写真を並べる。章は左から右へ、段をずらして続く
+function layout(){
+  D.clusters.forEach(cl=>cl.forEach(c=>{Object.assign(c,{x:0,y:0,w:c.type==='text'?340:200});if(!S.gone.includes(c.id))build(c);}));
+  let x=0,y=0,rowH=0,col=0;const ratio=c=>c.ratio||1;
+  D.clusters.forEach((cl,n)=>{
+    let tx=0,px=0,py=0,ph=0,h=0;const texts=cl.filter(c=>c.type==='text'&&cards[c.id]);
+    const pos=[];
+    texts.forEach(c=>{pos.push([c,tx,0]);tx+=370;h=Math.max(h,c.el.offsetHeight);});
+    cl.filter(c=>c.type==='photo'&&cards[c.id]).forEach((c,i)=>{
+      if(i&&i%3===0){px=0;py+=ph+34;ph=0;}
+      pos.push([c,tx+px,py+(i%3)*26]);px+=c.w+30;ph=Math.max(ph,(c.w-16)*ratio(c)+40+(i%3)*26);});
+    const n3=Math.min(3,cl.filter(c=>c.type==='photo').length), width=tx+n3*230;
+    h=Math.max(h,py+ph);
+    if(x+width>4200){x=0;y+=rowH+160;rowH=0;}
+    const oy=(n%3)*55;
+    pos.forEach(([c,dx,dy])=>{if(!S.box[c.id]){c.x=x+dx;c.y=y+oy+dy;place(c);}});
+    x+=width+110;rowH=Math.max(rowH,h+oy);
+  });
+  const order=D.clusters.flat().filter(c=>cards[c.id]);
+  order.slice(1).forEach((c,i)=>auto.push([order[i].id,c.id]));
+  S.memos.forEach(m=>{if(!S.gone.includes(m.id))build(m);});
+}
+$('memo').onclick=()=>{const [x,y]=toWorld({clientX:innerWidth/2,clientY:innerHeight/2});
+  const m={id:'memo-'+Date.now(),type:'memo',text:'',x,y,w:240,time:new Date().toLocaleDateString('ja-JP')};
+  S.memos.push(m);S.box[m.id]={x,y,w:240};build(m);keep();m.el.querySelector('div').focus();};
+$('all').onclick=fit;
+const plain=()=>JSON.stringify(S,(k,v)=>k==='el'?undefined:v);
+$('save').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([plain()],{type:'application/json'}));a.download=D.name+'_星座.json';a.click();};
+$('load').onchange=async e=>{const f=e.target.files[0];if(!f||!confirm('今の並びと線を、読み込んだ内容に置き換えますか?'))return;
+  const data=JSON.parse(await f.text());if(!data.box||!data.links)return alert('星座の書き出しファイルではありません');
+  localStorage.setItem(K,JSON.stringify(data));location.reload();};
+$('title').textContent=D.name+'　'+D.day;
+layout();lines();fit();
+</script></body></html>

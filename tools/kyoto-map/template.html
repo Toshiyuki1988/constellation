@@ -1,0 +1,119 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>京都 絵地図</title><style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f3ead6;font-family:"Yu Mincho",serif;color:#3d3527}
+canvas{display:block;touch-action:none;cursor:grab}
+header{position:fixed;left:16px;top:12px;background:#fbf6e9ee;border:2px solid #8a7652;border-radius:6px;padding:4px 16px;letter-spacing:.3em;font-size:20px;box-shadow:0 0 0 3px #fbf6e9}
+nav{position:fixed;left:12px;bottom:28px;display:flex;flex-wrap:wrap;gap:6px;max-width:70vw}
+nav button{font:13px "Yu Mincho",serif;background:#fbf6e9;border:1px solid #8a7652;border-radius:16px;padding:4px 12px;cursor:pointer;color:inherit}
+nav button.off{opacity:.4}
+#card{position:fixed;right:14px;top:14px;width:230px;background:#fbf6e9;border:1px solid #8a7652;border-radius:6px;padding:10px 14px;display:none;box-shadow:0 6px 18px #0002}
+#card a{color:#8c3d26;display:block;font-size:13px}
+footer{position:fixed;right:6px;bottom:4px;font:11px sans-serif;background:#fbf6e9cc;padding:1px 6px}
+</style></head><body>
+<canvas id="c"></canvas><header>京都 絵地図</header><nav></nav><div id="card"></div>
+<footer>地図データ © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>(ODbL)</footer>
+<script>
+const D=__DATA__;
+const cv=document.getElementById('c'),g=cv.getContext('2d'),card=document.getElementById('card');
+const KIND={kg:['KYOTOGRAPHIE 2026','#111111'],list:['KG+・展示(リスト)','#1668a8'],museum:['美術館・博物館','#8c3d26'],gallery:['ギャラリー','#b0548a'],temple:['寺','#6b4a2b'],shrine:['神社','#c4432b'],sight:['名所','#a9821f'],arch:['建築','#3f5f7a'],park:['公園・庭','#4f7a3a'],peak:['山','#5d6b4a']};
+const on=Object.fromEntries(Object.keys(KIND).map(k=>[k,!['temple','shrine','arch'].includes(k)]));
+for(const [k,[label,color]] of Object.entries(KIND)){
+  const b=document.createElement('button');b.textContent='● '+label;b.style.color=color;b.classList.toggle('off',!on[k]);
+  b.onclick=()=>{on[k]=!on[k];b.classList.toggle('off',!on[k]);draw();};document.querySelector('nav').append(b);
+}
+const paths={};
+for(const [k,list] of Object.entries(D.shapes))paths[k]=list.map(r=>{
+  const p=new Path2D();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  r.forEach(([x,y],i)=>{i?p.lineTo(x,y):p.moveTo(x,y);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});
+  return {p,x0,y0,x1,y1};});
+// 森の上に散らす木。座標から決まるので、動かしても同じ場所に生える
+const rnd=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5;return s-Math.floor(s);};
+let V={x:0,y:0,k:.05},W,H,hits=[],raf=0;
+const draw=()=>{if(!raf)raf=requestAnimationFrame(render);};
+function each(list,fn){const l=-V.x/V.k,t=-V.y/V.k,r=l+W/V.k,b=t+H/V.k;list.forEach(s=>{if(s.x1>l&&s.x0<r&&s.y1>t&&s.y0<b)fn(s);});}
+
+function icon(kind,x,y,s){
+  g.save();g.translate(x,y);g.scale(s,s);
+  if(kind==='kg'||kind==='list'){g.fillStyle=KIND[kind][1];g.beginPath();g.arc(0,0,11,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(0,0,5,0,7);g.stroke();g.restore();return;}
+  const c=KIND[kind][1];g.fillStyle='#fbf6e9';g.strokeStyle=c;g.lineWidth=1.6;g.lineJoin=g.lineCap='round';
+  const path=(pts,fill,close=true)=>{g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));if(close)g.closePath();if(fill){g.fillStyle=fill;g.fill();}g.stroke();};
+  if(kind==='shrine'){g.lineWidth=2.4;path([[-10,-8],[10,-8]],0,false);path([[-7,-3],[7,-3]],0,false);path([[-6,-8],[-6,9]],0,false);path([[6,-8],[6,9]],0,false);}
+  else if(kind==='temple'){path([[-7,0],[7,0],[7,8],[-7,8]],'#fbf6e9');path([[-12,1],[-6,-3],[0,-10],[6,-3],[12,1]],c);path([[-2,8],[-2,3],[2,3],[2,8]],c);}
+  else if(kind==='museum'){path([[-10,8],[10,8]],0,false);path([[-10,-3],[0,-10],[10,-3]],c);[-7,-2.3,2.3,7].forEach(a=>path([[a,-1],[a,7]],0,false));}
+  else if(kind==='gallery'){path([[-9,-8],[9,-8],[9,8],[-9,8]],'#fbf6e9');path([[-6,5],[-1,-2],[2,2],[4,0],[6,5]],c);}
+  else if(kind==='arch'){path([[-8,9],[-8,-4],[-2,-4],[-2,-10],[8,-10],[8,9]],'#fbf6e9');[-4,1,5].forEach(b=>path([[1,b-2],[5,b-2]],0,false));}
+  else if(kind==='park'){g.beginPath();g.arc(0,-3,7,0,7);g.fillStyle='#cfe0ae';g.fill();g.stroke();path([[0,1],[0,9]],0,false);}
+  else if(kind==='peak'){path([[-12,8],[-2,-9],[3,-1],[6,-4],[12,8]],'#d5dcc0');}
+  else{const p=[];for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?4:10;p.push([r*Math.cos(a),r*Math.sin(a)]);}path(p,'#f4dd8c');}
+  g.restore();
+}
+// Linder Sterling の会場に置くフォルダ
+function folder(x,y){
+  g.save();g.translate(x,y);g.lineWidth=1.5;g.strokeStyle='#5a1a14';
+  g.fillStyle='#8f2a22';g.beginPath();g.roundRect(-30,-28,26,12,3);g.fill();g.roundRect(-30,-22,60,42,4);g.fill();g.stroke();
+  g.save();g.translate(0,-6);g.rotate(-.07);g.fillStyle='#fff';g.fillRect(-21,-20,42,34);if(cover.complete&&cover.width)g.drawImage(cover,-19,-18,38,30);g.restore();
+  g.fillStyle='#b53a2e';g.beginPath();g.roundRect(-30,-4,60,26,4);g.fill();g.stroke();
+  g.fillStyle='#f4e3c1';g.font='bold 9px serif';g.textAlign='center';g.textBaseline='middle';g.fillText('LINDER 迷宮',0,9);g.restore();
+}
+const cover=new Image();cover.onload=()=>draw();cover.src=D.cover||'';
+let door=null;
+
+function render(){
+  raf=0;const d=devicePixelRatio;g.setTransform(d,0,0,d,0,0);g.fillStyle='#f3ead6';g.fillRect(0,0,W,H);
+  g.save();g.translate(V.x,V.y);g.scale(V.k,V.k);g.lineJoin=g.lineCap='round';
+  g.fillStyle='#bfd09a';each(paths.wood,s=>g.fill(s.p));
+  g.fillStyle='#d3e2a8';g.strokeStyle='#8ca566';g.lineWidth=1/V.k;each(paths.park,s=>{g.fill(s.p);g.stroke(s.p);});
+  g.fillStyle='#a9cfd6';g.strokeStyle='#6fa3ae';each(paths.water,s=>{g.fill(s.p);g.stroke(s.p);});
+  g.lineWidth=Math.max(18,2.2/V.k);g.strokeStyle='#97c3cd';each(paths.river,s=>g.stroke(s.p));
+  g.fillStyle='#dcc9a4';g.strokeStyle='#8a7652';g.lineWidth=1.2/V.k;
+  if(V.k>.12&&on.arch)each(paths.building,s=>{g.save();g.translate(3,4);g.fillStyle='#6b5a3a33';g.fill(s.p);g.restore();g.fill(s.p);g.stroke(s.p);});
+  g.setLineDash([10/V.k,7/V.k]);g.strokeStyle='#a8926a';g.lineWidth=1.5/V.k;paths.city.forEach(s=>g.stroke(s.p));g.setLineDash([]);
+  // 木の模様
+  const step=Math.max(90,34/V.k),l=-V.x/V.k,t=-V.y/V.k;
+  g.strokeStyle='#7d9560';g.lineWidth=1.2/V.k;
+  const woods=[];each(paths.wood,s=>woods.push(s));
+  for(let gx=Math.floor(l/step);gx*step<l+W/V.k;gx++)for(let gy=Math.floor(t/step);gy*step<t+H/V.k;gy++){
+    const x=(gx+rnd(gx,gy))*step,y=(gy+rnd(gy,gx))*step;
+    if(!woods.some(s=>x>s.x0&&x<s.x1&&y>s.y0&&y<s.y1&&g.isPointInPath(s.p,x*V.k*d+V.x*d,y*V.k*d+V.y*d)))continue;
+    const u=7/V.k;g.beginPath();g.moveTo(x-u,y+u);g.quadraticCurveTo(x,y-u*1.6,x+u,y+u);g.moveTo(x,y+u*.2);g.lineTo(x,y+u*1.6);g.stroke();}
+  g.restore();
+  // 印と名前。重要なものから置き、重なる名前は省く(拡大すると現れる)
+  hits=[];const boxes=[];const size=Math.min(1.5,Math.max(.75,.55+V.k*2));
+  const free=b=>!boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);
+  g.font='13px "Yu Mincho",serif';g.textAlign='center';g.textBaseline='top';
+  for(const [px,py,kind,name,rank,web,note] of D.points){
+    if(!on[kind])continue;const x=px*V.k+V.x,y=py*V.k+V.y;if(x<-40||x>W+40||y<-40||y>H+40)continue;
+    const kg=kind==='kg'||kind==='list';const need=V.k<.04?5:V.k<.09?3:V.k<.2?1:0;if(rank<need&&!['museum','gallery','kg','list'].includes(kind))continue;
+    const r=11*size,ib=[x-r,y-r,x+r,y+r];
+    if(!kg&&V.k<.45&&!free(ib))continue;
+    icon(kind,x,y,size);boxes.push(ib);hits.push({x,y,r,kind,name,web,note,px,py});
+    const w=g.measureText(name).width,tb=[x-w/2-2,y+r,x+w/2+2,y+r+17];
+    if(V.k>.03&&(kg||free(tb))){boxes.push(tb);g.lineWidth=3.5;g.strokeStyle='#f8f1df';g.strokeText(name,x,y+r+1);g.fillStyle='#3d3527';g.fillText(name,x,y+r+1);}
+  }
+  door=null;if(D.door&&on.kg){door={x:D.door[0]*V.k+V.x,y:D.door[1]*V.k+V.y-42};folder(door.x,door.y);}
+}
+
+function zoom(x,y,f){const k=Math.min(6,Math.max(.012,V.k*f));V.x=x-(x-V.x)*k/V.k;V.y=y-(y-V.y)*k/V.k;V.k=k;draw();}
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.clientX,e.clientY,Math.exp(-e.deltaY*.0015));},{passive:false});
+const fingers=new Map();let far=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);if(!fingers.size)far=0;fingers.set(e.pointerId,[e.clientX,e.clientY]);};
+cv.onpointermove=e=>{const p=fingers.get(e.pointerId);if(!p)return;const before=[...fingers.values()];
+  const dx=e.clientX-p[0],dy=e.clientY-p[1];far+=Math.abs(dx)+Math.abs(dy);fingers.set(e.pointerId,[e.clientX,e.clientY]);
+  if(fingers.size<2){V.x+=dx;V.y+=dy;draw();return;}
+  const now=[...fingers.values()],dist=a=>Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);
+  zoom((now[0][0]+now[1][0])/2,(now[0][1]+now[1][1])/2,dist(now)/dist(before));};
+cv.onpointerup=cv.onpointercancel=e=>{fingers.delete(e.pointerId);if(far>6)return;
+  if(door&&Math.abs(door.x-e.clientX)<32&&Math.abs(door.y-e.clientY)<28){location.href='maze.html';return;}
+  const h=hits.find(h=>Math.hypot(h.x-e.clientX,h.y-e.clientY)<h.r+4);card.style.display=h?'block':'none';if(!h)return;
+  card.textContent='';const b=document.createElement('b');b.textContent=h.name;
+  const s=document.createElement('div');s.textContent=KIND[h.kind][0];s.style.color=KIND[h.kind][1];card.append(b,s);if(h.note){const n=document.createElement('div');n.textContent=h.note;n.style.cssText='font-size:13px;white-space:pre-line';card.append(n);}
+  const link=(t,u)=>{const a=document.createElement('a');a.textContent=t;a.href=u;a.target='_blank';a.rel='noopener noreferrer';card.append(a);};
+  if(/^https?:\/\//.test(h.web))link('公式サイト',h.web);
+  link('検索する','https://www.google.com/search?q='+encodeURIComponent(h.name+' 京都'));};
+function size(){W=innerWidth;H=innerHeight;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cv.style.width=W+'px';cv.style.height=H+'px';draw();}
+addEventListener('resize',size);size();
+// 最初は中心部を表示する(左右京区の北の山は、縮小すると見える)
+V={k:.07,x:W/2,y:H/2};
+if(location.hash){const [k,x,y]=location.hash.slice(1).split(',').map(Number);V={k,x:W/2-x*k,y:H/2-y*k};}
+draw();
+</script></body></html>

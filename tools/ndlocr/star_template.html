@@ -1,0 +1,127 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星図</title><style>
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#17203a,#080b15);color:#e9e4d4;font:14px/1.8 "Yu Mincho",serif}
+#sky{position:absolute;inset:0;touch-action:none;cursor:grab}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+svg{position:absolute;overflow:visible;left:0;top:0}
+.walk{stroke:#8fa3d055;stroke-width:1;fill:none;stroke-dasharray:2 7}
+.link{stroke:#e6c766;stroke-width:2;filter:drop-shadow(0 0 4px #e6c766)}
+.hit{stroke:transparent;stroke-width:16;cursor:pointer}
+.lbl{fill:#e6c766;font-size:14px;text-anchor:middle;pointer-events:none}
+.chap{fill:#8fa3d0;font-size:17px;letter-spacing:.1em;pointer-events:none}
+.star{position:absolute;transform:translate(-50%,-50%);cursor:pointer;user-select:none}
+.star img{display:block;width:100px;height:100px;object-fit:cover;border-radius:50%;box-shadow:0 0 14px #cdd8ff66;pointer-events:none}
+.star.word{width:190px;font-size:13px;line-height:1.7;text-align:center;text-shadow:0 0 8px #000}
+.star.word:before{content:"✦";display:block;color:#cdd8ff}
+.star.picked{outline:2px solid #e6c766;outline-offset:6px;border-radius:50%}
+.star.word.picked{border-radius:8px}
+.star.glint{animation:g 1.2s ease-in-out 3}@keyframes g{50%{filter:brightness(1.8) drop-shadow(0 0 16px #fff)}}
+header{position:fixed;left:16px;top:10px;pointer-events:none;text-shadow:0 0 6px #000}
+header b{font-size:18px;letter-spacing:.2em}header div{font-size:12px;color:#aab}
+nav{position:fixed;right:12px;top:12px;display:flex;gap:8px}
+button{font:inherit;color:inherit;background:#ffffff14;border:1px solid #ffffff33;border-radius:16px;padding:2px 14px;cursor:pointer}
+dialog{background:#101729;color:inherit;border:1px solid #ffffff33;border-radius:10px;max-width:min(720px,90vw)}
+dialog::backdrop{background:#000a}dialog img{max-width:100%;max-height:65vh;display:block;margin:auto}
+dialog a{color:#aac}.mine{color:#e6c766;white-space:pre-wrap}
+input{font:inherit;width:100%;box-sizing:border-box;background:#0004;color:inherit;border:0;border-bottom:1px dashed #889;padding:4px}
+</style></head><body>
+<div id="sky"><div id="world"><svg id="g"></svg></div></div>
+<header><b>星図</b><div id="meta"></div><div id="hint">星を1つ選び、もう1つ選ぶと線が引けます。二度押しで中を見ます。</div></header>
+<nav><button id="meteor">流れ星</button><button id="all">全体</button><button id="save">線を保存</button></nav>
+<dialog id="box"></dialog>
+<script>
+const D=__DATA__;
+const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
+const K='starmap:'+D.name;
+const S=Object.assign({links:[],pos:{}},JSON.parse(localStorage.getItem(K)||'{}'));
+const keep=()=>localStorage.setItem(K,JSON.stringify(S));
+const world=$('world'), g=$('g'), sky=$('sky'), box=$('box');
+const byId=Object.fromEntries(D.stars.map(s=>[s.id,s]));
+D.stars.forEach(s=>Object.assign(s,S.pos[s.id]||{}));
+const svg=(tag,a)=>{const n=document.createElementNS(NS,tag);for(const k in a)n.setAttribute(k,a[k]);return n;};
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
+let picked=null;
+
+function lines(){
+  g.textContent='';
+  g.append(svg('polyline',{class:'walk',points:D.stars.map(s=>s.x+','+s.y).join(' ')}));
+  D.chapters.forEach(c=>{const s=byId[c.id];if(!s)return;const t=svg('text',{class:'chap',x:s.x-50,y:s.y-84});t.textContent=c.title;g.append(t);});
+  S.links.forEach(l=>{const a=byId[l.a],b=byId[l.b];if(!a||!b)return;
+    const p={x1:a.x,y1:a.y,x2:b.x,y2:b.y};
+    const hit=svg('line',{...p,class:'hit'});hit.onclick=()=>openLink(l);
+    const t=svg('text',{class:'lbl',x:(a.x+b.x)/2,y:(a.y+b.y)/2-8});t.textContent=l.word||'';
+    g.append(svg('line',{...p,class:'link'}),hit,t);});
+}
+const gap=(a,b)=>{const m=Math.round(Math.abs(a.min-b.min));return m?m+'分を隔てた二つ':'ほぼ同じ時の二つ';};
+function openLink(l){
+  box.textContent='';
+  box.append(el('p',gap(byId[l.a],byId[l.b])));
+  const i=el('input');i.value=l.word||'';i.placeholder='この線に言葉をつけるなら(空でもよい)';
+  i.oninput=()=>{l.word=i.value;keep();lines();};
+  const del=el('button','線をほどく');del.onclick=()=>{S.links.splice(S.links.indexOf(l),1);keep();lines();box.close();};
+  const ok=el('button','閉じる');ok.onclick=()=>box.close();
+  box.append(i,el('p'),del,' ',ok);box.showModal();
+}
+function openStar(s){
+  box.textContent='';
+  if(s.img){const im=el('img');im.src=s.img;box.append(im);}
+  box.append(el('p',(s.chapter||'')+'　'+s.time));
+  if(s.text)box.append(el('p',s.text));
+  const note=JSON.parse(localStorage.getItem('fieldnote:'+D.name)||'{}')[s.note]||[];
+  note.forEach(n=>box.append(el('p',n.d+'　'+n.t,'mine')));
+  const a=el('a','元の写真を開く');a.href=s.src;const ok=el('button','閉じる');ok.onclick=()=>box.close();
+  box.append(a,' ',ok);box.showModal();
+}
+function pick(s){
+  if(!picked){picked=s;s.el.classList.add('picked');return;}
+  const a=picked;a.el.classList.remove('picked');picked=null;
+  if(a===s)return;
+  let l=S.links.find(l=>(l.a===a.id&&l.b===s.id)||(l.a===s.id&&l.b===a.id));
+  if(!l){l={a:a.id,b:s.id,word:'',d:new Date().toLocaleDateString('ja-JP')};S.links.push(l);keep();lines();}
+  $('hint').textContent=gap(a,s)+'がつながりました。線を押すと言葉をつけられます。';
+}
+
+let view={x:0,y:0,k:1};
+const apply=()=>world.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.k})`;
+function fit(){
+  const xs=D.stars.map(s=>s.x),ys=D.stars.map(s=>s.y);
+  const x0=Math.min(...xs)-120,x1=Math.max(...xs)+120,y0=Math.min(...ys)-140,y1=Math.max(...ys)+120;
+  view.k=Math.min(innerWidth/(x1-x0),innerHeight/(y1-y0));
+  view.x=(innerWidth-(x0+x1)*view.k)/2;view.y=(innerHeight-(y0+y1)*view.k)/2;apply();
+}
+function drag(target,move,tap){
+  target.addEventListener('pointerdown',e=>{
+    if(e.target.closest('.hit'))return;
+    e.stopPropagation();target.setPointerCapture(e.pointerId);
+    let x=e.clientX,y=e.clientY,far=0;
+    target.onpointermove=m=>{const dx=m.clientX-x,dy=m.clientY-y;x=m.clientX;y=m.clientY;far+=Math.abs(dx)+Math.abs(dy);if(far>5)move(dx,dy);};
+    target.onpointerup=target.onpointercancel=()=>{target.onpointermove=target.onpointerup=null;if(far<=5&&tap)tap();else if(tap){const s=byId[target.dataset.id];S.pos[s.id]={x:s.x,y:s.y};keep();}};
+  });
+}
+D.stars.forEach(s=>{
+  const n=el('div',s.img?'':s.text,'star'+(s.img?'':' word'));n.dataset.id=s.id;s.el=n;
+  if(s.img){const im=el('img');im.src=s.img;n.append(im);}
+  const place=()=>{n.style.left=s.x+'px';n.style.top=s.y+'px';};place();world.append(n);
+  let last=0,timer;
+  drag(n,(dx,dy)=>{s.x+=dx/view.k;s.y+=dy/view.k;place();lines();},()=>{
+    if(Date.now()-last<320){clearTimeout(timer);last=0;openStar(s);return;}
+    last=Date.now();timer=setTimeout(()=>pick(s),320);
+  });
+});
+drag(sky,(dx,dy)=>{view.x+=dx;view.y+=dy;apply();});
+sky.addEventListener('wheel',e=>{e.preventDefault();const k=Math.min(3,Math.max(.08,view.k*Math.exp(-e.deltaY*.0012)));
+  view.x=e.clientX-(e.clientX-view.x)*k/view.k;view.y=e.clientY-(e.clientY-view.y)*k/view.k;view.k=k;apply();},{passive:false});
+// 流れ星: まだ結ばれていない、離れた二つをそっと光らせる。結ぶかどうかは自分で決める
+$('meteor').onclick=()=>{
+  for(let t=0;t<200;t++){
+    const a=D.stars[Math.random()*D.stars.length|0],b=D.stars[Math.random()*D.stars.length|0];
+    if(a.chapter===b.chapter||S.links.some(l=>[l.a,l.b].includes(a.id)&&[l.a,l.b].includes(b.id)))continue;
+    fit();[a,b].forEach(s=>{s.el.classList.remove('glint');void s.el.offsetWidth;s.el.classList.add('glint');});
+    $('hint').textContent='流れ星が二つを照らしました。';return;
+  }
+};
+$('all').onclick=fit;
+$('save').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='星図の線.json';a.click();};
+$('meta').textContent=D.name+'　'+D.day;
+lines();fit();
+</script></body></html>

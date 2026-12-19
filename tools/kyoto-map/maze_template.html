@@ -1,0 +1,172 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>迷宮 — LINDER STERLING</title><style>
+html,body{margin:0;height:100%;overflow:hidden;background:#140c0a;color:#f1e6d2;font-family:"Yu Mincho",serif}
+canvas{display:block;touch-action:none}
+header{position:fixed;left:14px;top:10px;text-shadow:0 0 6px #000;font-size:13px}header b{display:block;font-size:16px;letter-spacing:.15em}
+header a{color:#e6c766}
+#mini{position:fixed;right:12px;top:12px;border:1px solid #e6c76688;background:#000a}
+#pad{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,52px);gap:6px}
+#pad button{height:44px;background:#0008;color:inherit;border:1px solid #e6c76666;border-radius:8px;font-size:18px;touch-action:none}
+#view{display:none;position:fixed;inset:0;background:#000e;align-items:center;justify-content:center;flex-direction:column;gap:10px}
+#view img,#view canvas{max-width:92vw;max-height:82vh}
+#modes{position:fixed;left:50%;top:10px;transform:translateX(-50%);display:flex;z-index:3}
+#modes button{font:inherit;padding:4px 18px;background:#000a;color:inherit;border:1px solid #e6c76688;cursor:pointer}
+#modes button.on{background:#e6c766;color:#201510}
+#plan{display:none;position:fixed;inset:0;z-index:1;background:#f3ead6;color:#3d3527;overflow:auto}
+#plan p{position:absolute;left:16px;top:48px;margin:0;font-size:12px}
+.room{position:absolute;width:250px;box-sizing:border-box;background:#fffaf0;border:7px solid;border-radius:3px;padding:6px;box-shadow:0 4px 12px #0003;cursor:move;touch-action:none;user-select:none}
+.room h3{margin:0 0 4px;font-size:13px}.room div{display:flex;flex-wrap:wrap;gap:4px}
+.room img{width:52px;height:52px;object-fit:cover;cursor:pointer;-webkit-user-drag:none}
+#plan svg{position:absolute;left:0;top:0;pointer-events:none}
+#view{z-index:4}
+</style></head><body>
+<canvas id="c"></canvas>
+<header><b>LINDER: GODDESS OF THE MIND</b><span id="info"></span><br>矢印キー / WASD で歩く。正面の壁を押すと大きく見る。 <a href="kyoto.html">地図へ戻る</a></header>
+<canvas id="mini" width="152" height="152"></canvas>
+<div id="pad"><span></span><button data-k="w">▲</button><span></span><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button></div>
+<nav id="modes"><button id="mWalk" class="on">迷宮</button><button id="mPlan">俯瞰図</button></nav>
+<div id="plan"></div>
+<div id="view"></div>
+<script>
+const D=__DATA__;
+const cv=document.getElementById('c'),g=cv.getContext('2d'),view=document.getElementById('view'),plan=document.getElementById('plan');
+// 迷路: 毎回同じ形になる乱数で掘る
+const N=8,S=N*2+1,map=Array.from({length:S},()=>Array(S).fill(1));
+let seed=418;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const order=[];
+(function dig(x,y){map[y][x]=0;order.push([x,y]);
+  for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]].map(d=>[rnd(),d]).sort((a,b)=>a[0]-b[0]).map(p=>p[1])){
+    const nx=x+dx*2,ny=y+dy*2;
+    if(nx>0&&ny>0&&nx<S&&ny<S&&map[ny][nx]){map[y+dy][x+dx]=0;order.push([x+dx,y+dy]);dig(nx,ny);}
+  }})(1,1);
+// 掘った順の壁に、撮った順で掛けていく
+const faces=[];
+for(const [x,y] of order)for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]])if(map[y+dy][x+dx])faces.push(`${x+dx},${y+dy},${-dx},${-dy}`);
+const art={},step=Math.max(1,faces.length/D.items.length);
+function sign(title,text){
+  const c=document.createElement('canvas');c.width=600;c.height=720;const t=c.getContext('2d');
+  t.fillStyle='#f4ecda';t.fillRect(0,0,600,720);t.fillStyle='#2a211a';t.font='bold 40px "Yu Mincho",serif';
+  let y=90;const wrap=(s,size,gap)=>{let line='';for(const ch of s){if(t.measureText(line+ch).width>510){t.fillText(line,45,y);y+=gap;line='';}line+=ch;}t.fillText(line,45,y);y+=gap;};
+  wrap(title,40,52);y+=30;t.font='28px "Yu Mincho",serif';wrap(text,28,46);return c;
+}
+D.items.forEach((it,i)=>{
+  const a=Object.assign({},it);
+  if(it.img){a.image=new Image();a.image.src=it.img;a.image.onload=()=>dirty=true;}else a.image=sign(it.title,it.text);
+  art[faces[Math.floor(i*step)]]=a;
+});
+let P={x:1.5,y:1.5,a:map[1][2]?Math.PI/2:0},keys={},dirty=true,front=null,W,H;
+const seen=new Set(),walked=new Set();
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;dirty=true;}
+addEventListener('resize',size);size();
+const FOV=.62; // 画面の端の傾き
+function cast(rx,ry){
+  let mx=P.x|0,my=P.y|0;const sx=Math.sign(rx)||1,sy=Math.sign(ry)||1,ddx=Math.abs(1/rx),ddy=Math.abs(1/ry);
+  let tx=(sx>0?mx+1-P.x:P.x-mx)*ddx,ty=(sy>0?my+1-P.y:P.y-my)*ddy,side;
+  do{if(tx<ty){tx+=ddx;mx+=sx;side=0;}else{ty+=ddy;my+=sy;side=1;}}while(!map[my][mx]);
+  const d=side?ty-ddy:tx-ddx;
+  let u=side?P.x+rx*d:P.y+ry*d;u-=Math.floor(u);
+  if((!side&&sx<0)||(side&&sy>0))u=1-u; // 左右が裏返らないように
+  return {d,u,side,key:`${mx},${my},${side?0:-sx},${side?-sy:0}`};
+}
+function render(){
+  const half=H/2;
+  let gr=g.createLinearGradient(0,0,0,half);gr.addColorStop(0,'#3a2a20');gr.addColorStop(1,'#120b09');g.fillStyle=gr;g.fillRect(0,0,W,half);
+  gr=g.createLinearGradient(0,half,0,H);gr.addColorStop(0,'#160e09');gr.addColorStop(1,'#6a4a2e');g.fillStyle=gr;g.fillRect(0,half,W,half);
+  const dx=Math.cos(P.a),dy=Math.sin(P.a),plane=FOV*W/H*.9,scale=W/(2*plane),col=2;
+  for(let x=0;x<W;x+=col){
+    const k=(2*x/W-1)*plane,h=cast(dx-dy*k,dy+dx*k),wall=scale/h.d,top=half-wall/2;
+    g.fillStyle=h.side?'#8f2a22':'#a93428';g.fillRect(x,top,col,wall);
+    g.fillStyle='#4a2318';g.fillRect(x,top+wall*.86,col,wall*.14); // 腰板
+    g.fillStyle='#d9c38f';g.fillRect(x,top+wall*.06,col,Math.max(1,wall*.012)); // 金の回り縁
+    if(h.u<.02||h.u>.98){g.fillStyle='#e8dcc4';g.fillRect(x,top,col,wall*.86);} // 白い石の柱
+    const a=art[h.key];
+    if(a&&a.image.width){
+      const iw=a.image.width,ih=a.image.height;let pw=.66,ph=pw*ih/iw;if(ph>.64){ph=.64;pw=ph*iw/ih;}
+      const u0=.5-pw/2,u1=.5+pw/2,pt=top+wall*(.46-ph/2);
+      if(h.u>u0-.025&&h.u<u1+.025){g.fillStyle='#e9e2d2';g.fillRect(x,pt-wall*.025,col,wall*(ph+.05));}
+      if(h.u>u0&&h.u<u1)g.drawImage(a.image,Math.floor((h.u-u0)/pw*(iw-1)),0,1,ih,x,pt,col,wall*ph);
+    }
+    g.fillStyle=`rgba(10,5,4,${Math.min(.85,h.d/9)})`;g.fillRect(x,top,col+.5,wall+1);
+  }
+  const c=cast(dx,dy);front=c.d<2.2?art[c.key]:null;
+  if(front&&c.d<1.8&&front.img)seen.add(front.img);
+  document.getElementById('info').textContent=`出会った作品 ${seen.size} / ${D.items.filter(i=>i.img).length}`;
+  const m=document.getElementById('mini').getContext('2d'),u=152/S;
+  walked.add((P.x|0)+','+(P.y|0));m.clearRect(0,0,152,152);
+  for(const w of walked){const [x,y]=w.split(',').map(Number);m.fillStyle='#e6c76655';m.fillRect(x*u,y*u,u,u);}
+  m.fillStyle='#fff';m.beginPath();m.arc(P.x*u,P.y*u,3,0,7);m.fill();
+  m.strokeStyle='#fff';m.beginPath();m.moveTo(P.x*u,P.y*u);m.lineTo((P.x+dx*.9)*u,(P.y+dy*.9)*u);m.stroke();
+}
+function move(dist){
+  const nx=P.x+Math.cos(P.a)*dist,ny=P.y+Math.sin(P.a)*dist,r=.22;
+  if(!map[P.y|0][(nx+Math.sign(nx-P.x)*r)|0])P.x=nx;
+  if(!map[(ny+Math.sign(ny-P.y)*r)|0][P.x|0])P.y=ny;
+}
+let last=performance.now();
+(function loop(now){
+  const dt=Math.min(.05,(now-last)/1000||0);last=now;
+  if(view.style.display!=='flex'&&plan.style.display!=='block'){
+    if(keys.a){P.a-=2.2*dt;dirty=true;} if(keys.d){P.a+=2.2*dt;dirty=true;}
+    if(keys.w){move(1.8*dt);dirty=true;} if(keys.s){move(-1.4*dt);dirty=true;}
+    if(dirty){dirty=false;render();}
+  }
+  requestAnimationFrame(loop);
+})(last);
+const alias={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'};
+const key=(e,v)=>{const k=e.key.toLowerCase();if(k==='escape')close();if(k==='enter'&&v)open();keys[alias[k]||k]=v;if(alias[k])e.preventDefault();};
+addEventListener('keydown',e=>key(e,true));addEventListener('keyup',e=>key(e,false));addEventListener('blur',()=>keys={});
+document.querySelectorAll('#pad button').forEach(b=>{b.onpointerdown=()=>keys[b.dataset.k]=true;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[b.dataset.k]=false;});
+function open(){if(!front)return;view.textContent='';
+  const el=front.img?Object.assign(new Image(),{src:front.img}):front.image;view.append(el);
+  view.append(front.img?front.title+'　'+front.time:'');view.style.display='flex';keys={};}
+function close(){view.style.display='none';dirty=true;}
+view.onclick=close;
+let drag=null,far=0;
+cv.onpointerdown=e=>{drag=e.clientX;far=0;cv.setPointerCapture(e.pointerId);};
+cv.onpointermove=e=>{if(drag===null)return;const d=e.clientX-drag;drag=e.clientX;far+=Math.abs(d);P.a+=d*.005;dirty=true;};
+cv.onpointerup=()=>{drag=null;if(far<5)open();};
+
+// 俯瞰図: 章を部屋にして撮った順につなぐ。実際の間取りではないので、覚えている並びに動かせる
+const PK='plan:linder';
+const saved=JSON.parse(localStorage.getItem(PK)||'{}');
+const rooms=[];
+const faceOf=new Map(D.items.map((it,i)=>[it,faces[Math.floor(i*step)]]));
+for(const it of D.items){let r=rooms[rooms.length-1];if(!r||r.title!==it.title)rooms.push(r={title:it.title,items:[],wall:''});r.items.push(it);if(it.wall)r.wall=r.wall||it.wall;}
+function goTo(it){ // 迷宮の、その作品の正面へ
+  const [mx,my,nx,ny]=faceOf.get(it).split(',').map(Number);
+  P={x:mx+nx+.5,y:my+ny+.5,a:Math.atan2(-ny,-nx)};mode(false);
+}
+function buildPlan(){
+  plan.textContent='';
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');plan.append(svg);
+  plan.append(Object.assign(document.createElement('p'),{textContent:'撮った順の俯瞰図(実際の間取りではありません)。部屋はドラッグで動かせます。作品を押すと迷宮のその場所へ。'}));
+  const cols=Math.max(1,Math.floor((innerWidth-30)/290)),els=[];let y=80,rowH=0;
+  rooms.forEach((r,i)=>{
+    const el=document.createElement('section');el.className='room';el.style.borderColor=r.wall||'#d8d1c3';
+    const h=document.createElement('h3');h.textContent=(i+1)+'. '+r.title;const box=document.createElement('div');
+    r.items.filter(it=>it.img).forEach(it=>{const im=new Image();im.src=it.img;im.onclick=()=>goTo(it);box.append(im);});
+    el.append(h,box);plan.append(el);els.push(el);
+    const c=i%cols,row=Math.floor(i/cols);if(c===0&&i){y+=rowH+40;rowH=0;}
+    const x=20+(row%2?cols-1-c:c)*290; // つづら折りの順路
+    const p=saved[r.title]||{x,y};el.style.left=p.x+'px';el.style.top=p.y+'px';
+    rowH=Math.max(rowH,45+Math.ceil(r.items.filter(it=>it.img).length/4)*56);
+    el.onpointerdown=e=>{if(e.target.tagName==='IMG')return;el.setPointerCapture(e.pointerId);
+      const ox=e.clientX-el.offsetLeft,oy=e.clientY-el.offsetTop;
+      el.onpointermove=m=>{el.style.left=Math.max(0,m.clientX-ox)+'px';el.style.top=Math.max(0,m.clientY-oy)+'px';route();};
+      el.onpointerup=el.onpointercancel=()=>{el.onpointermove=null;saved[r.title]={x:el.offsetLeft,y:el.offsetTop};localStorage.setItem(PK,JSON.stringify(saved));};};
+  });
+  function route(){
+    svg.setAttribute('width',Math.max(...els.map(e=>e.offsetLeft+e.offsetWidth))+20);
+    svg.setAttribute('height',Math.max(...els.map(e=>e.offsetTop+e.offsetHeight))+20);
+    svg.innerHTML='<polyline fill="none" stroke="#8a7652" stroke-width="3" stroke-dasharray="3 8" stroke-linecap="round" points="'+els.map(e=>(e.offsetLeft+e.offsetWidth/2)+','+(e.offsetTop+e.offsetHeight/2)).join(' ')+'"/>';
+  }
+  route();
+}
+function mode(over){
+  plan.style.display=over?'block':'none';keys={};dirty=true;
+  document.getElementById('mPlan').classList.toggle('on',over);document.getElementById('mWalk').classList.toggle('on',!over);
+  if(over)buildPlan();
+}
+document.getElementById('mPlan').onclick=()=>mode(true);document.getElementById('mWalk').onclick=()=>mode(false);
+if(location.hash==='#plan')mode(true);
+</script></body></html>
