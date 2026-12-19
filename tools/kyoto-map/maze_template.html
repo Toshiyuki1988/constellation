@@ -1,14 +1,20 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>迷宮 — LINDER STERLING</title><style>
 html,body{margin:0;height:100%;overflow:hidden;background:#140c0a;color:#f1e6d2;font-family:"Yu Mincho",serif}
-canvas{display:block;touch-action:none}
+canvas{display:block;touch-action:none}#c{width:100%;height:100%}
 header{position:fixed;left:14px;top:10px;text-shadow:0 0 6px #000;font-size:13px}header b{display:block;font-size:16px;letter-spacing:.15em}
 header a{color:#e6c766}
-#mini{position:fixed;right:12px;top:12px;border:1px solid #e6c76688;background:#000a}
+#mini{position:fixed;right:12px;bottom:12px;width:min(320px,40vw);aspect-ratio:1;border:1px solid #e6c76688;background:#000c;cursor:pointer;touch-action:none}
+@media(max-width:700px){#mini{bottom:120px;width:56vw}}
 #pad{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,52px);gap:6px}
 #pad button{height:44px;background:#0008;color:inherit;border:1px solid #e6c76666;border-radius:8px;font-size:18px;touch-action:none}
-#view{display:none;position:fixed;inset:0;background:#000e;align-items:center;justify-content:center;flex-direction:column;gap:10px}
-#view img,#view canvas{max-width:92vw;max-height:82vh}
+#view{display:none;position:fixed;inset:0;background:#000e;align-items:center;justify-content:center;gap:18px}
+#view img,#view canvas{max-width:58vw;max-height:90vh;min-width:0}
+#view aside{color-scheme:dark;width:min(380px,36vw);max-height:90vh;overflow:auto;font-size:14px;line-height:1.8;cursor:auto;user-select:text}
+#view aside h3{font-size:14px;color:#e6c766;margin:14px 0 4px}#view aside small{opacity:.6;display:block}
+#view .x{position:absolute;right:10px;top:8px;font:20px sans-serif;background:#000a;color:inherit;border:1px solid #e6c76688;border-radius:50%;width:36px;height:36px;cursor:pointer}
+#view .zoom{overflow:hidden;cursor:zoom-in;touch-action:none;line-height:0}#view .zoom>*{transform-origin:0 0;-webkit-user-drag:none;user-select:none}
+@media(max-width:700px){#view{flex-direction:column}#view img,#view canvas{max-width:94vw;max-height:52vh}#view aside{width:90vw;max-height:36vh}}
 #modes{position:fixed;left:50%;top:10px;transform:translateX(-50%);display:flex;z-index:3}
 #modes button{font:inherit;padding:4px 18px;background:#000a;color:inherit;border:1px solid #e6c76688;cursor:pointer}
 #modes button.on{background:#e6c766;color:#201510}
@@ -21,13 +27,16 @@ header a{color:#e6c766}
 #view{z-index:4}
 </style></head><body>
 <canvas id="c"></canvas>
-<header><b>LINDER: GODDESS OF THE MIND</b><span id="info"></span><br>矢印キー / WASD で歩く。正面の壁を押すと大きく見る。 <a href="kyoto.html">地図へ戻る</a></header>
-<canvas id="mini" width="152" height="152"></canvas>
+<header><b>LINDER: GODDESS OF THE MIND</b><span id="info"></span><br>矢印キー / WASD で歩く。離れた絵を押すと手前へ飛ぶ。近くの絵を押すと大きく見る。 <a href="kyoto.html">地図へ戻る</a></header>
+<canvas id="mini" width="640" height="640"></canvas>
 <div id="pad"><span></span><button data-k="w">▲</button><span></span><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button></div>
 <nav id="modes"><button id="mWalk" class="on">迷宮</button><button id="mPlan">俯瞰図</button></nav>
 <div id="plan"></div>
 <div id="view"></div>
+<div id="log" style="position:fixed;left:8px;bottom:8px;max-width:36vw;font:12px sans-serif;background:#000b;padding:3px 8px;pointer-events:none;z-index:5">版 4</div>
 <script>
+let sayTimer=0;const say=t=>{const el=document.getElementById('log');el.textContent='版 4: '+t;el.style.display='';clearTimeout(sayTimer);sayTimer=setTimeout(()=>el.style.display='none',5000);};
+addEventListener('error',e=>say('エラー '+e.message+' ('+e.lineno+'行)'));
 const D=__DATA__;
 const cv=document.getElementById('c'),g=cv.getContext('2d'),view=document.getElementById('view'),plan=document.getElementById('plan');
 // 迷路: 毎回同じ形になる乱数で掘る
@@ -44,7 +53,7 @@ const faces=[];
 for(const [x,y] of order)for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]])if(map[y+dy][x+dx])faces.push(`${x+dx},${y+dy},${-dx},${-dy}`);
 const art={},step=Math.max(1,faces.length/D.items.length);
 function sign(title,text){
-  const c=document.createElement('canvas');c.width=600;c.height=720;const t=c.getContext('2d');
+  const c=document.createElement('canvas');c.width=1200;c.height=1440;const t=c.getContext('2d');t.scale(2,2);
   t.fillStyle='#f4ecda';t.fillRect(0,0,600,720);t.fillStyle='#2a211a';t.font='bold 40px "Yu Mincho",serif';
   let y=90;const wrap=(s,size,gap)=>{let line='';for(const ch of s){if(t.measureText(line+ch).width>510){t.fillText(line,45,y);y+=gap;line='';}line+=ch;}t.fillText(line,45,y);y+=gap;};
   wrap(title,40,52);y+=30;t.font='28px "Yu Mincho",serif';wrap(text,28,46);return c;
@@ -54,9 +63,19 @@ D.items.forEach((it,i)=>{
   if(it.img){a.image=new Image();a.image.src=it.img;a.image.onload=()=>dirty=true;}else a.image=sign(it.title,it.text);
   art[faces[Math.floor(i*step)]]=a;
 });
+const original=src=>src.replace('_ndlocr/_thumbs/','/');
+const near=[];
+function sharp(a){
+  if(!a.img)return a.image;
+  if(!a.full){a.full=new Image();a.full.onload=()=>dirty=true;a.full.src=original(a.img);}
+  const i=near.indexOf(a);if(i>=0)near.splice(i,1);near.push(a);
+  if(near.length>6)delete near.shift().full;
+  return a.full.complete&&a.full.naturalWidth?a.full:a.image;
+}
+let fly=null;
 let P={x:1.5,y:1.5,a:map[1][2]?Math.PI/2:0},keys={},dirty=true,front=null,W,H;
 const seen=new Set(),walked=new Set();
-function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;dirty=true;}
+function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=Math.round(W*d);cv.height=Math.round(H*d);g.setTransform(d,0,0,d,0,0);g.imageSmoothingQuality='high';dirty=true;}
 addEventListener('resize',size);size();
 const FOV=.62; // 画面の端の傾き
 function cast(rx,ry){
@@ -72,7 +91,7 @@ function render(){
   const half=H/2;
   let gr=g.createLinearGradient(0,0,0,half);gr.addColorStop(0,'#3a2a20');gr.addColorStop(1,'#120b09');g.fillStyle=gr;g.fillRect(0,0,W,half);
   gr=g.createLinearGradient(0,half,0,H);gr.addColorStop(0,'#160e09');gr.addColorStop(1,'#6a4a2e');g.fillStyle=gr;g.fillRect(0,half,W,half);
-  const dx=Math.cos(P.a),dy=Math.sin(P.a),plane=FOV*W/H*.9,scale=W/(2*plane),col=2;
+  const dx=Math.cos(P.a),dy=Math.sin(P.a),plane=FOV*W/H*.9,scale=W/(2*plane),col=Math.max(1/(devicePixelRatio||1),W/1920);
   for(let x=0;x<W;x+=col){
     const k=(2*x/W-1)*plane,h=cast(dx-dy*k,dy+dx*k),wall=scale/h.d,top=half-wall/2;
     g.fillStyle=h.side?'#8f2a22':'#a93428';g.fillRect(x,top,col,wall);
@@ -81,33 +100,69 @@ function render(){
     if(h.u<.02||h.u>.98){g.fillStyle='#e8dcc4';g.fillRect(x,top,col,wall*.86);} // 白い石の柱
     const a=art[h.key];
     if(a&&a.image.width){
-      const iw=a.image.width,ih=a.image.height;let pw=.66,ph=pw*ih/iw;if(ph>.64){ph=.64;pw=ph*iw/ih;}
+      const img=h.d<2.5?sharp(a):a.image,iw=img.width,ih=img.height;let pw=.66,ph=pw*ih/iw;if(ph>.64){ph=.64;pw=ph*iw/ih;}
       const u0=.5-pw/2,u1=.5+pw/2,pt=top+wall*(.46-ph/2);
       if(h.u>u0-.025&&h.u<u1+.025){g.fillStyle='#e9e2d2';g.fillRect(x,pt-wall*.025,col,wall*(ph+.05));}
-      if(h.u>u0&&h.u<u1)g.drawImage(a.image,Math.floor((h.u-u0)/pw*(iw-1)),0,1,ih,x,pt,col,wall*ph);
+      if(h.u>u0&&h.u<u1){const sw=Math.min(iw,Math.max(1,col*ih/(wall*ph)));g.drawImage(img,Math.min(iw-sw,(h.u-u0)/pw*iw),0,sw,ih,x,pt,col,wall*ph);}
     }
     g.fillStyle=`rgba(10,5,4,${Math.min(.85,h.d/9)})`;g.fillRect(x,top,col+.5,wall+1);
   }
   const c=cast(dx,dy);front=c.d<2.2?art[c.key]:null;
   if(front&&c.d<1.8&&front.img)seen.add(front.img);
   document.getElementById('info').textContent=`出会った作品 ${seen.size} / ${D.items.filter(i=>i.img).length}`;
-  const m=document.getElementById('mini').getContext('2d'),u=152/S;
-  walked.add((P.x|0)+','+(P.y|0));m.clearRect(0,0,152,152);
-  for(const w of walked){const [x,y]=w.split(',').map(Number);m.fillStyle='#e6c76655';m.fillRect(x*u,y*u,u,u);}
-  m.fillStyle='#fff';m.beginPath();m.arc(P.x*u,P.y*u,3,0,7);m.fill();
-  m.strokeStyle='#fff';m.beginPath();m.moveTo(P.x*u,P.y*u);m.lineTo((P.x+dx*.9)*u,(P.y+dy*.9)*u);m.stroke();
+  walked.add((P.x|0)+','+(P.y|0));drawMini(dx,dy);
 }
+const mini=document.getElementById('mini'),mg=mini.getContext('2d');
+const marks=Object.entries(art).map(([key,a])=>{const [mx,my,nx,ny]=key.split(',').map(Number);return {key,a,x:mx+.5+nx*.64,y:my+.5+ny*.64};});
+function drawMini(dx,dy){
+  const u=640/S;mg.clearRect(0,0,640,640);
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++)if(!map[y][x]){mg.fillStyle=walked.has(x+','+y)?'#e6c76666':'#ffffff1f';mg.fillRect(x*u,y*u,u+.5,u+.5);}
+  for(const k of marks){const r=k.a.img?u*.22:u*.14;mg.fillStyle=k.a.img?(seen.has(k.a.img)?'#fff':'#e6c766'):'#9fc4d8';mg.fillRect(k.x*u-r,k.y*u-r,r*2,r*2);}
+  mg.fillStyle=mg.strokeStyle='#ff6b57';mg.lineWidth=5;mg.beginPath();mg.arc(P.x*u,P.y*u,u*.28,0,7);mg.fill();
+  mg.beginPath();mg.moveTo(P.x*u,P.y*u);mg.lineTo((P.x+dx*.9)*u,(P.y+dy*.9)*u);mg.stroke();
+}
+mini.onpointerup=e=>{ // いちばん近い印へ(指で押しても当たるように、少し離れていても拾う)
+  const r=mini.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*S,y=(e.clientY-r.top)/r.height*S,dist=k=>Math.hypot(k.x-x,k.y-y);
+  const best=marks.reduce((a,b)=>dist(b)<dist(a)?b:a);
+  if(dist(best)>1.3){say('地図の印を押してください');return;}
+  fly=null;P=stand(best.key);dirty=true;say((best.a.title||'掲示')+' の前へ移りました');
+  cv.animate([{opacity:.15},{opacity:1}],350); // 壁を通り抜けるので、飛ばずに切り替える
+};
 function move(dist){
   const nx=P.x+Math.cos(P.a)*dist,ny=P.y+Math.sin(P.a)*dist,r=.22;
   if(!map[P.y|0][(nx+Math.sign(nx-P.x)*r)|0])P.x=nx;
   if(!map[(ny+Math.sign(ny-P.y)*r)|0][P.x|0])P.y=ny;
 }
+let ac=null,noise=null,quiet=localStorage.getItem('maze:quiet')==='1',walkedDist=0,foot=0;
+function wake(){
+  if(!ac){ac=new AudioContext();noise=ac.createBuffer(1,ac.sampleRate*.2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
+  if(ac.state==='suspended')ac.resume();
+}
+addEventListener('pointerdown',wake);addEventListener('keydown',wake);
+function footstep(){
+  if(quiet||!ac||ac.state!=='running')return;
+  const t=ac.currentTime,pitch=(foot^=1?1:0,foot?1:.88)*(.94+Math.random()*.12);
+  const hit=(src,type,freq,vol,len)=>{const fl=ac.createBiquadFilter(),gn=ac.createGain();fl.type=type;fl.frequency.value=freq*pitch;
+    gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(vol,t+.006);gn.gain.exponentialRampToValueAtTime(.001,t+len);
+    src.connect(fl).connect(gn).connect(ac.destination);src.start(t);src.stop(t+len+.02);};
+  const n=ac.createBufferSource();n.buffer=noise;hit(n,'bandpass',900,.16,.09); // 靴底が床をこする音
+  const o=ac.createOscillator();o.frequency.setValueAtTime(130*pitch,t);o.frequency.exponentialRampToValueAtTime(55,t+.09);hit(o,'lowpass',300,.22,.12); // 木の床の低い響き
+}
+const hush=document.createElement('button');hush.style.cssText='font:inherit;background:#000a;color:inherit;border:1px solid #e6c76688;border-radius:12px;margin-left:8px;cursor:pointer';
+const label=()=>hush.textContent=quiet?'足音: 切':'足音: 入';label();
+hush.onclick=()=>{quiet=!quiet;localStorage.setItem('maze:quiet',quiet?'1':'0');label();hush.blur();};
+document.querySelector('header').append(hush);
 let last=performance.now();
 (function loop(now){
   const dt=Math.min(.05,(now-last)/1000||0);last=now;
   if(view.style.display!=='flex'&&plan.style.display!=='block'){
-    if(keys.a){P.a-=2.2*dt;dirty=true;} if(keys.d){P.a+=2.2*dt;dirty=true;}
+    const was=[P.x,P.y];
+    if(fly){const t=Math.max(0,Math.min(1,(now-fly.t0)/600)),e=t*t*(3-2*t),f=fly.from;
+      P={x:f.x+(fly.to.x-f.x)*e,y:f.y+(fly.to.y-f.y)*e,a:f.a+fly.turn*e};dirty=true;if(t===1){fly=null;say(document.getElementById('log').textContent.slice(5)+' → 着きました');}}
+    else if(keys.a){P.a-=2.2*dt;dirty=true;} if(keys.d){P.a+=2.2*dt;dirty=true;}
     if(keys.w){move(1.8*dt);dirty=true;} if(keys.s){move(-1.4*dt);dirty=true;}
+    walkedDist+=Math.hypot(P.x-was[0],P.y-was[1]);
+    if(walkedDist>.55){walkedDist%=.55;footstep();}
     if(dirty){dirty=false;render();}
   }
   requestAnimationFrame(loop);
@@ -116,15 +171,61 @@ const alias={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'};
 const key=(e,v)=>{const k=e.key.toLowerCase();if(k==='escape')close();if(k==='enter'&&v)open();keys[alias[k]||k]=v;if(alias[k])e.preventDefault();};
 addEventListener('keydown',e=>key(e,true));addEventListener('keyup',e=>key(e,false));addEventListener('blur',()=>keys={});
 document.querySelectorAll('#pad button').forEach(b=>{b.onpointerdown=()=>keys[b.dataset.k]=true;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[b.dataset.k]=false;});
+// ホイールで拡大(矢印の下を中心に)、ドラッグで移動、ダブルクリックで元に戻す
+function zoomable(el){
+  const box=document.createElement('div');box.className='zoom';box.append(el);
+  let k=1,x=0,y=0,from=null;
+  const apply=()=>{const w=box.clientWidth,h=box.clientHeight;x=Math.min(0,Math.max(w-w*k,x));y=Math.min(0,Math.max(h-h*k,y));
+    el.style.transform=`translate(${x}px,${y}px) scale(${k})`;box.style.cursor=k>1?'grab':'zoom-in';};
+  box.addEventListener('wheel',e=>{e.preventDefault();const r=box.getBoundingClientRect(),cx=e.clientX-r.left,cy=e.clientY-r.top,n=Math.min(8,Math.max(1,k*Math.exp(-e.deltaY*.0018)));
+    x=cx-(cx-x)*n/k;y=cy-(cy-y)*n/k;k=n;apply();},{passive:false});
+  box.onpointerdown=e=>{from=[e.clientX-x,e.clientY-y];box.setPointerCapture(e.pointerId);};
+  box.onpointermove=e=>{if(from&&k>1){x=e.clientX-from[0];y=e.clientY-from[1];apply();}};
+  box.onpointerup=box.onpointercancel=()=>from=null;
+  box.ondblclick=()=>{k=1;apply();};
+  box.onclick=e=>e.stopPropagation();
+  return box;
+}
 function open(){if(!front)return;view.textContent='';
-  const el=front.img?Object.assign(new Image(),{src:front.img}):front.image;view.append(el);
-  view.append(front.img?front.title+'　'+front.time:'');view.style.display='flex';keys={};}
+  const el=front.img?Object.assign(new Image(),{src:original(front.img),onerror(){this.onerror=null;this.src=front.img;}}):front.image;
+  const side=document.createElement('aside');side.onclick=e=>e.stopPropagation();
+  const add=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;side.append(n);};
+  add('b',front.title||'掲示');if(front.img)add('small',front.time);
+  if(front.own){add('h3','この写真から読み取った文字');for(const line of front.own.split('\n'))add('div',line);}
+  for(const panel of D.rooms[front.room]||[]){add('h3','この部屋の解説板'+(panel.title?'「'+panel.title+'」':''));panel.text.forEach(t=>add('p',t));}
+  add('small','文字は機械の読み取りのままです。誤りがあります。');
+  const x=Object.assign(document.createElement('button'),{className:'x',textContent:'✕'});
+  view.append(zoomable(el),side,x);view.style.display='flex';keys={};}
 function close(){view.style.display='none';dirty=true;}
 view.onclick=close;
+function paintingAt(cx,cy){
+  const dx=Math.cos(P.a),dy=Math.sin(P.a),plane=FOV*W/H*.9,scale=W/(2*plane);
+  for(const off of [0,-6,6,-12,12,-18,18,-24,24,-30,30]){
+    const k=(2*(cx+off)/W-1)*plane,h=cast(dx-dy*k,dy+dx*k),a=art[h.key];
+    if(!a||!a.image.width)continue;
+    let pw=.66,ph=pw*a.image.height/a.image.width;if(ph>.64){ph=.64;pw=ph*a.image.width/a.image.height;}
+    const wall=scale/h.d,mid=H/2-wall/2+wall*.46;
+    if(h.u>.5-pw/2&&h.u<.5+pw/2&&Math.abs(cy-mid)<Math.max(40,wall*ph/2+24))return {key:h.key,d:h.d,a};
+  }
+  return null;
+}
+function stand(key){ // その絵の正面。絵が画面に収まる距離に立つ
+  const [mx,my,nx,ny]=key.split(',').map(Number);
+  return {x:mx+.5+nx*1.25,y:my+.5+ny*1.25,a:Math.atan2(-ny,-nx)};
+}
+function tap(x,y){
+  const hit=paintingAt(x,y);
+  if(!hit){say('押した所に絵がありません'+(front?'(正面の絵を開きます)':''));open();return;}
+  if(hit.d<1.3){say('近い絵(距離 '+hit.d.toFixed(1)+')なので大きく表示');front=hit.a;open();return;}
+  say('距離 '+hit.d.toFixed(1)+' の絵へ飛びます');
+  const to=stand(hit.key),turn=Math.atan2(Math.sin(to.a-P.a),Math.cos(to.a-P.a));
+  fly={from:{...P},to,turn,t0:performance.now()};
+}
 let drag=null,far=0;
-cv.onpointerdown=e=>{drag=e.clientX;far=0;cv.setPointerCapture(e.pointerId);};
-cv.onpointermove=e=>{if(drag===null)return;const d=e.clientX-drag;drag=e.clientX;far+=Math.abs(d);P.a+=d*.005;dirty=true;};
-cv.onpointerup=()=>{drag=null;if(far<5)open();};
+let at0=[0,0];
+cv.onpointerdown=e=>{drag=e.clientX;far=0;at0=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);};
+cv.onpointermove=e=>{if(drag===null)return;const d=e.clientX-drag;drag=e.clientX;far=Math.max(far,Math.hypot(e.clientX-at0[0],e.clientY-at0[1]));if(far<14)return;P.a+=d*.005;dirty=true;};
+cv.onpointerup=e=>{drag=null;if(far>=14)say('ドラッグ(向きを変える)として扱いました: '+Math.round(far)+'px');else if(!fly)tap(e.clientX,e.clientY);};
 
 // 俯瞰図: 章を部屋にして撮った順につなぐ。実際の間取りではないので、覚えている並びに動かせる
 const PK='plan:linder';
@@ -133,8 +234,7 @@ const rooms=[];
 const faceOf=new Map(D.items.map((it,i)=>[it,faces[Math.floor(i*step)]]));
 for(const it of D.items){let r=rooms[rooms.length-1];if(!r||r.title!==it.title)rooms.push(r={title:it.title,items:[],wall:''});r.items.push(it);if(it.wall)r.wall=r.wall||it.wall;}
 function goTo(it){ // 迷宮の、その作品の正面へ
-  const [mx,my,nx,ny]=faceOf.get(it).split(',').map(Number);
-  P={x:mx+nx+.5,y:my+ny+.5,a:Math.atan2(-ny,-nx)};mode(false);
+  fly=null;P=stand(faceOf.get(it));mode(false);
 }
 function buildPlan(){
   plan.textContent='';

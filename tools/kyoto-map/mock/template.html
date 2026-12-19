@@ -1,0 +1,130 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ConstellationMap2026 モック</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Mono&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fff;color:#000;font-family:'Zen Kaku Gothic New',sans-serif}
+#dots{position:fixed;inset:0;background-image:radial-gradient(circle,rgba(0,0,0,.12) 1px,transparent 1px);background-size:26px 26px}
+canvas{position:fixed;inset:0;display:block;touch-action:none;cursor:grab}
+header{position:fixed;left:0;right:0;top:0;background:#fff;border-bottom:1px solid #0002;z-index:2}
+.row{display:flex;align-items:center;gap:14px;padding:8px 16px;flex-wrap:wrap}
+h1{font:600 18px 'Fraunces',serif;letter-spacing:.14em;margin:0}
+h1 small{font:12px 'IBM Plex Mono',monospace;color:#737373;letter-spacing:.05em;margin-left:8px}
+#modes{margin-left:auto;display:flex;gap:6px}
+#modes button{font:12px 'IBM Plex Mono',monospace;background:#fff;border:1px solid #0003;border-radius:3px;padding:5px 10px;cursor:pointer}
+#modes button.on{background:#000;color:#fff;border-color:#000}
+nav{display:flex;gap:2px;padding:0 10px;overflow-x:auto}
+nav button{white-space:nowrap;font:13px 'Zen Kaku Gothic New';background:none;border:0;border-bottom:2px solid #000;padding:5px 9px;cursor:pointer}
+nav button.off{color:#aaa;border-bottom-color:transparent}
+.toolbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:4px;background:#fff;border:1px solid #0002;border-radius:8px;padding:5px;box-shadow:0 6px 18px #0000001a;z-index:2}
+.toolbar button{font:11px 'Zen Kaku Gothic New';background:none;border:0;padding:5px 12px;cursor:pointer;white-space:nowrap}
+.toolbar b{display:block;font:17px sans-serif}
+#card{position:fixed;right:16px;top:108px;width:240px;background:#fff;border:1px solid #0002;border-radius:3px;box-shadow:0 6px 18px #0000001a;padding:10px;font-size:13px;z-index:2;display:none;white-space:pre-line;max-height:60vh;overflow:auto}
+#card a{display:block;color:#000;margin-top:4px}#card img{width:100%;display:block;margin-bottom:6px}
+#card .x{float:right;cursor:pointer;color:#737373}
+#note{position:fixed;left:14px;bottom:80px;font-size:12px;color:#737373;background:#fffd;padding:3px 8px;max-width:340px;z-index:1}
+footer{position:fixed;right:6px;bottom:3px;font:11px sans-serif;background:#fffc;padding:1px 6px;z-index:2}
+</style></head><body>
+<div id="dots"></div><canvas id="c"></canvas>
+<header><div class="row"><h1>CONSTELLATION<small>Map2026 / KYOTO</small></h1><div id="modes"></div></div><nav></nav></header>
+<div id="card"></div><div id="note"></div>
+<div class="toolbar"><button><b>＋</b>追加</button><button><b>✎</b>テクスト</button><button><b>⊙</b>現在地</button><button><b>⋰</b>結ぶ</button><button><b>⠿</b>キーパッド</button></div>
+<footer>地図データ © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>(ODbL)</footer>
+<script>
+const D=__DATA__;
+const cv=document.getElementById('c'),g=cv.getContext('2d'),card=document.getElementById('card');
+const KIND={kg:['KYOTOGRAPHIE','#111'],list:['KG+・展示','#1668a8'],museum:['美術館','#8c3d26'],gallery:['ギャラリー','#b0548a'],temple:['寺','#6b4a2b'],shrine:['神社','#c4432b'],sight:['名所','#a9821f'],arch:['建築','#3f5f7a'],park:['公園・庭','#4f7a3a'],peak:['山','#5d6b4a']};
+const on=Object.fromEntries(Object.keys(KIND).map(k=>[k,['kg','list','museum','gallery'].includes(k)]));
+// 4 案。色・濃さ・描き方の違いだけをここに持つ
+const T={
+ A:{name:'A 白図',note:'白い紙に灰色の線の地図。V1 の画面にいちばん近い。会場だけが黒く立つ。',wood:'#f1f2f1',park:'#eef0ee',water:'#e3e8ea',river:'#d5dde0',road:'#0000001f',major:'#00000038',label:'#000',color:false},
+ B:{name:'B 星図',note:'地図は川と大通りだけ。会場を星にして、近い順に線で結んだ(順路ではない)。',wood:null,park:null,water:'#0000000a',river:'#00000024',road:null,major:'#00000016',label:'#000',color:false,aster:true},
+ C:{name:'C にじみ',note:'色の地図が中心だけに残り、外へ向かって白いキャンバスに溶ける。',wood:'#c4d3a2',park:'#d6e4ae',water:'#a9cfd6',river:'#97c3cd',road:'#a8926a66',major:'#8a7652aa',label:'#2b2519',color:true,fade:true},
+ D:{name:'D 貼り地図',note:'白いキャンバスに地図を1枚貼り、会場はV1のカードとして上に並ぶ。',wood:'#e4ebda',park:'#e9efdc',water:'#d6e6ea',river:'#c6dde2',road:'#00000018',major:'#00000030',label:'#000',color:false,sheet:true,cards:true}};
+let M='A',V,W,H,hits=[],raf=0;
+const TOP=88;
+const paths={};
+for(const [k,list] of Object.entries(D.shapes))paths[k]=list.map(r=>{const p=new Path2D();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+ r.forEach(([x,y],i)=>{i?p.lineTo(x,y):p.moveTo(x,y);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});return{p,x0,y0,x1,y1};});
+const draw=()=>{if(!raf)raf=requestAnimationFrame(render);};
+function each(list,fn){const l=-V.x/V.k,t=-V.y/V.k,r=l+W/V.k,b=t+H/V.k;(list||[]).forEach(s=>{if(s.x1>l&&s.x0<r&&s.y1>t&&s.y0<b)fn(s);});}
+const SHEET=[-2100,-1900,2900,2200];
+const star=D.points.filter(p=>p[2]==='kg');
+const chain=(()=>{const rest=star.slice(),o=rest.splice(0,1);while(rest.length){const [x,y]=o[o.length-1];let bi=0;rest.forEach((p,i)=>{if(Math.hypot(p[0]-x,p[1]-y)<Math.hypot(rest[bi][0]-x,rest[bi][1]-y))bi=i;});o.push(...rest.splice(bi,1));}return o;})();
+const cover=new Image();cover.onload=draw;cover.src=D.cover||'';
+
+function map(t){
+ g.save();g.translate(V.x,V.y);g.scale(V.k,V.k);g.lineJoin=g.lineCap='round';
+ if(t.sheet){const [a,b,c,d]=SHEET;g.save();g.shadowColor='#0000002e';g.shadowBlur=24;g.shadowOffsetY=8;g.fillStyle='#fdfdfb';g.fillRect(a,b,c-a,d-b);g.restore();g.beginPath();g.rect(a,b,c-a,d-b);g.clip();}
+ const fill=(k,c)=>{if(!c)return;g.fillStyle=c;each(paths[k],s=>g.fill(s.p));};
+ fill('wood',t.wood);fill('park',t.park);fill('water',t.water);
+ g.strokeStyle=t.river;g.lineWidth=Math.max(22,2.6/V.k);each(paths.river,s=>g.stroke(s.p));
+ if(t.road&&V.k>.05){g.strokeStyle=t.road;g.lineWidth=.8/V.k;each(paths.road,s=>g.stroke(s.p));}
+ g.strokeStyle=t.major;g.lineWidth=1.8/V.k;each(paths.major,s=>g.stroke(s.p));
+ g.restore();
+ if(t.fade){ // 画面の中心に残して、外へ向かって白に溶かす
+  g.save();g.globalCompositeOperation='destination-in';const cx=W/2,cy=(H+TOP)/2,R=Math.max(W,H)*.55;
+  const gr=g.createRadialGradient(cx,cy,R*.25,cx,cy,R);gr.addColorStop(0,'#000f');gr.addColorStop(.55,'#000b');gr.addColorStop(1,'#0000');
+  g.fillStyle=gr;g.fillRect(0,0,W,H);g.restore();}
+}
+const free=(boxes,b)=>!boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);
+function mark(t,kind,x,y){
+ const c=t.color?KIND[kind][1]:'#000';g.lineWidth=1.4;g.strokeStyle=c;g.fillStyle=c;
+ const dot=(r,f)=>{g.beginPath();g.arc(x,y,r,0,7);if(f)g.fill();else{g.fillStyle='#fff';g.fill();g.stroke();g.fillStyle=c;}};
+ if(t.aster&&(kind==='kg'||kind==='list')){const R=kind==='kg'?9:6;g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?R*.25:R;g.lineTo(x+r*Math.cos(a),y+r*Math.sin(a));}g.closePath();g.fill();return;}
+ if(kind==='kg'){dot(7,true);g.strokeStyle='#fff';g.beginPath();g.arc(x,y,3,0,7);g.stroke();}
+ else if(kind==='list')dot(5,true);
+ else if(kind==='museum'){g.fillStyle='#fff';g.fillRect(x-4.5,y-4.5,9,9);g.strokeRect(x-4.5,y-4.5,9,9);}
+ else dot(3.5,false);
+}
+function text(s,x,y,c,font,align='center'){g.font=font;g.textAlign=align;g.textBaseline='top';g.lineWidth=3.5;g.strokeStyle='#ffffffe6';g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y);}
+function render(){
+ raf=0;const t=T[M],d=devicePixelRatio;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
+ document.getElementById('dots').style.backgroundPosition=V.x+'px '+V.y+'px';
+ map(t);
+ const at=p=>[p[0]*V.k+V.x,p[1]*V.k+V.y];
+ if(t.aster){g.strokeStyle='#0007';g.lineWidth=1;g.beginPath();chain.forEach((p,i)=>i?g.lineTo(...at(p)):g.moveTo(...at(p)));g.stroke();}
+ hits=[];const boxes=[];if(D.door&&on.kg){const [x,y]=at(D.door);boxes.push([x+26,y-88,x+92,y-16]);}
+ for(const p of D.points){const [,,kind,name,rank]=p;if(!on[kind])continue;const [x,y]=at(p);if(x<-60||x>W+60||y<TOP-20||y>H+40)continue;
+  const main=kind==='kg';
+  if(!main&&V.k<.45&&!free(boxes,[x-7,y-7,x+7,y+7]))continue;
+  if(t.cards&&main){ // V1 の白いカードを、引き出し線で地点に結ぶ
+   const short=name.length>13?name.slice(0,12)+'…':name;g.font='12px "Zen Kaku Gothic New"';const w=g.measureText(short).width+20,h=30;
+   const spot=[[18,-44],[-w-18,-44],[18,14],[-w-18,14],[-w/2,-72],[-w/2,40],[70,-86],[-w-70,-86],[70,56],[-w-70,56]].map(([a,b])=>[x+a,y+b]).find(([a,b])=>free(boxes,[a,b,a+w,b+h]));
+   mark(t,kind,x,y);
+   if(spot){const [a,b]=spot;g.strokeStyle='#0006';g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(a+w/2,b+h/2);g.stroke();
+    g.save();g.shadowColor='#00000022';g.shadowBlur=14;g.shadowOffsetY=5;g.fillStyle='#fff';g.beginPath();g.roundRect(a,b,w,h,3);g.fill();g.restore();g.strokeStyle='#0002';g.stroke();
+    g.fillStyle='#000';g.textAlign='left';g.textBaseline='middle';g.fillText(short,a+10,b+h/2);boxes.push([a,b,a+w,b+h]);hits.push({x:a+w/2,y:b+h/2,hw:w/2,hh:h/2,p});mark(t,kind,x,y);}
+   hits.push({x,y,hw:9,hh:9,p});boxes.push([x-7,y-7,x+7,y+7]);continue;}
+  mark(t,kind,x,y);boxes.push([x-7,y-7,x+7,y+7]);hits.push({x,y,hw:9,hh:9,p});
+  if(V.k>.03){const font=(main?'700 13px':'11px')+' "Zen Kaku Gothic New"';g.font=font;const w=g.measureText(name).width,tb=[x-w/2-2,y+9,x+w/2+2,y+25];
+   if(free(boxes,tb)&&(main||V.k>.09)){boxes.push(tb);text(name,x,y+10,main?t.label:'#666',font);}}
+ }
+ if(D.door&&on.kg){const x=D.door[0]*V.k+V.x,y=D.door[1]*V.k+V.y;door={x:x+58,y:y-52};g.strokeStyle='#0006';g.beginPath();g.moveTo(x,y);g.lineTo(x+32,y-30);g.stroke();
+  g.save();g.translate(door.x,door.y);g.rotate(-.04);g.shadowColor='#0000002a';g.shadowBlur=14;g.shadowOffsetY=5;g.fillStyle='#fff';g.fillRect(-30,-34,60,66);g.shadowColor='transparent';
+  if(cover.complete&&cover.width)g.drawImage(cover,-25,-29,50,42);g.fillStyle='#000';g.font='10px "IBM Plex Mono",monospace';g.textAlign='center';g.textBaseline='middle';g.fillText('迷宮 →',0,23);g.restore();}
+}
+let door=null;
+function show(p){const [,,kind,name,,web,note]=p;card.style.display='block';card.textContent='';
+ const add=(tag,s)=>{const e=document.createElement(tag);e.textContent=s;card.append(e);return e;};
+ add('span','✕').className='x';card.lastChild.onclick=()=>card.style.display='none';
+ add('b',name);add('div',KIND[kind][0]).style.cssText='font:11px "IBM Plex Mono",monospace;color:#737373';if(note)add('div',note);
+ const link=(s,u)=>Object.assign(add('a',s),{href:u,target:'_blank',rel:'noopener noreferrer'});
+ if(/^https?:\/\//.test(web))link('公式サイト',web);link('検索する','https://www.google.com/search?q='+encodeURIComponent(name+' 京都'));}
+function zoom(x,y,f){const k=Math.min(6,Math.max(.03,V.k*f));V.x=x-(x-V.x)*k/V.k;V.y=y-(y-V.y)*k/V.k;V.k=k;draw();}
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.clientX,e.clientY,Math.exp(-e.deltaY*.0015));},{passive:false});
+const fingers=new Map();let far=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);if(!fingers.size)far=0;fingers.set(e.pointerId,[e.clientX,e.clientY]);};
+cv.onpointermove=e=>{const p=fingers.get(e.pointerId);if(!p)return;const before=[...fingers.values()];const dx=e.clientX-p[0],dy=e.clientY-p[1];far+=Math.abs(dx)+Math.abs(dy);fingers.set(e.pointerId,[e.clientX,e.clientY]);
+ if(fingers.size<2){V.x+=dx;V.y+=dy;draw();return;}const now=[...fingers.values()],dist=a=>Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);zoom((now[0][0]+now[1][0])/2,(now[0][1]+now[1][1])/2,dist(now)/dist(before));};
+cv.onpointerup=cv.onpointercancel=e=>{fingers.delete(e.pointerId);if(far>6)return;
+ if(door&&Math.abs(door.x-e.clientX)<30&&Math.abs(door.y-e.clientY)<33){location.href='../maze.html';return;}
+ const h=hits.find(h=>Math.abs(h.x-e.clientX)<=h.hw&&Math.abs(h.y-e.clientY)<=h.hh);if(h)show(h.p);else card.style.display='none';};
+for(const [k,[label]] of Object.entries(KIND)){const b=document.createElement('button');b.textContent=label;b.classList.toggle('off',!on[k]);b.onclick=()=>{on[k]=!on[k];b.classList.toggle('off',!on[k]);draw();};document.querySelector('nav').append(b);}
+function mode(m){M=m;location.hash=m;for(const b of document.querySelectorAll('#modes button'))b.classList.toggle('on',b.dataset.m===m);document.getElementById('note').textContent=T[m].note;draw();}
+for(const [m,t] of Object.entries(T)){const b=document.createElement('button');b.textContent=t.name;b.dataset.m=m;b.onclick=()=>mode(m);document.getElementById('modes').append(b);}
+addEventListener('keydown',e=>{const m=e.key.toUpperCase();if(T[m])mode(m);});
+function size(){W=innerWidth;H=innerHeight;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;cv.style.width=W+'px';cv.style.height=H+'px';if(V)draw();}
+addEventListener('resize',size);size();
+V={k:.14,x:W/2-500*.14,y:(H+TOP)/2-0*.14};
+mode(T[location.hash[1]]?location.hash[1]:'A');document.fonts.ready.then(draw);
+</script></body></html>

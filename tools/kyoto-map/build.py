@@ -1,5 +1,5 @@
 # raw_*.json から、1 枚で開ける絵地図 kyoto.html を作る
-import json, math, pathlib
+import json, math, pathlib, re
 from PIL import Image, ImageStat
 
 base = pathlib.Path(__file__).parent
@@ -163,17 +163,22 @@ print(count, {k: len(v) for k, v in shapes.items()}, f'{len(html) // 1024} KB')
 src = base.parent / 'LINDER STERLING_ndlocr' / 'キャンバス.html'
 if src.exists():
     line = next(l for l in src.read_text(encoding='utf-8').splitlines() if l.startswith('const D='))
-    items = []
+    items, rooms = [], []
     for cl in json.loads(line[8:].rstrip(';'))['clusters']:
         title = next((c['title'] for c in cl if c.get('title')), '')
+        rooms.append([{'title': c.get('title', ''), 'text': [t for ja, t in c['paras'] if ja]} for c in cl if c['type'] != 'photo' and c.get('paras')])
         for c in cl:
             if c['type'] == 'photo':
-                items.append({'img': '../LINDER%20STERLING_ndlocr/' + c['img'], 'title': title, 'time': c['time']})
+                f = src.parent / (pathlib.Path(c['id']).stem + '.txt')
+                own = f.read_text(encoding='utf-8').strip() if f.exists() else ''
+                if len(re.findall('[ぁ-んァ-ヶ一-龠A-Za-z]', own)) < 15:  # 数字や記号だけの読み違いは出さない
+                    own = ''
+                items.append({'img': '../LINDER%20STERLING_ndlocr/' + c['img'], 'title': title, 'time': c['time'], 'room': len(rooms) - 1, 'own': own})
             elif c.get('title'):
                 sent = next((t.split('。')[0] + '。' for ja, t in c['paras'] if ja and '。' in t), '')
                 with Image.open(src.parent / '_thumbs' / (pathlib.Path(c['id']).stem + '.jpg')) as im:
                     wall = ImageStat.Stat(im.convert('RGB').resize((60, 80))).median  # 解説板の写真は、ほとんどが壁の色
-                items.append({'title': c['title'], 'text': sent, 'time': c['time'], 'wall': '#%02x%02x%02x' % tuple(wall)})
+                items.append({'title': c['title'], 'text': sent, 'time': c['time'], 'room': len(rooms) - 1, 'wall': '#%02x%02x%02x' % tuple(wall)})
     maze = (base / 'maze_template.html').read_text(encoding='utf-8')
-    (base / 'maze.html').write_text(maze.replace('__DATA__', json.dumps({'items': items}, ensure_ascii=False).replace('<', '\\u003c')), encoding='utf-8')
+    (base / 'maze.html').write_text(maze.replace('__DATA__', json.dumps({'items': items, 'rooms': rooms}, ensure_ascii=False).replace('<', '\\u003c')), encoding='utf-8')
     print('迷宮', len(items))
