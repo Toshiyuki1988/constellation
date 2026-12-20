@@ -60,7 +60,7 @@
     if (!text) return;
     input.value = '';
     add(text, true);
-    if (location.protocol === 'file:') return add('いまは声が出ないの。「幽霊を起こす.cmd」から開くと、お話しできるよ。');
+    if (location.protocol === 'file:') return add('いまは声が出ないの。「マップと幽霊.cmd」から開くと、お話しできるよ。');
     history.push({me: true, text});
     const wait = add('……');
     try {

@@ -1,7 +1,7 @@
 # 年ごとのアルバム(D:\Constellation_Album\年)を作り直す: 地図.html と、展覧会ごとのページ
 # 各展覧会フォルダの 情報.json が元。写真と、手で直す 記録.md は変えない(記録.md は無い時だけ作る)
 # 使い方: python make.py [年のフォルダ]
-import json, math, pathlib, re, shutil, sys
+import json, math, pathlib, re, shutil, subprocess, sys
 from urllib.parse import quote, unquote
 from PIL import Image, ImageOps
 
@@ -59,6 +59,8 @@ def wall_page(folder, info):
         note.write_text('\n'.join(out) + '\n', encoding='utf-8')
 
 def maze_page(folder, info):
+    for f in (folder / '写真').glob('*.jpg'):  # 控えから戻した直後は縮小版が無い
+        thumb(f, folder)
     if (folder / info['page']).exists():
         return
     maze, line, D = read_const(proto / 'kyoto-map' / 'maze.html')
@@ -160,7 +162,8 @@ for path, up in [(year / '地図.html', '')] + [(f / i['page'], '../') for f, i 
         tags = f'<script src="{up}%E5%B9%BD%E9%9C%8A.js"></script><script src="{up}../ghost/ghost.js"></script>\n'
         cut = text.rfind('</body>')
         path.write_text(text + tags if cut < 0 else text[:cut] + tags + text[cut:], encoding='utf-8')
-(year.parent / '幽霊を起こす.cmd').write_bytes('@echo off\r\nchcp 65001 >nul\r\ncd /d "%~dp0"\r\nnode ghost\\server.mjs --open\r\npause\r\n'.encode('utf-8'))
+backup = here.resolve() / 'backup.py'
+(year.parent / 'マップと幽霊.cmd').write_bytes(f'@echo off\r\nchcp 65001 >nul\r\ncd /d "%~dp0"\r\nstart "" /b python "{backup}" --if-due\r\nnode ghost\\server.mjs --open\r\npause\r\n'.encode('utf-8'))
 (year.parent / 'Duetへの依頼文.txt').write_text('''鑑賞スケジュールは「予定.csv」(UTF-8)1つにまとめてください。
 列: 展覧会名, 会場名, 住所, 開始日, 終了日, 開館時間, 休館日, 料金, 公式URL, 情報を確認した日, 未確認の点
 ・公式サイトで確認できた事実だけを書き、確認できない項目は空欄にして「未確認の点」に書く
@@ -169,3 +172,5 @@ for path, up in [(year / '地図.html', '')] + [(f / i['page'], '../') for f, i 
 ・Duet のタスクの中で完結させ、Claude Code のセッションは起動しない
 ''', encoding='utf-8')
 print('展覧会', len(infos), '訪問', visits)
+if year.resolve() == pathlib.Path('D:/Constellation_Album/2026').resolve():
+    subprocess.run([sys.executable, str(backup), '--if-due'])
