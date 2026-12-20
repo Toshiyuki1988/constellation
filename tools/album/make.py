@@ -60,10 +60,30 @@ def wall_page(folder, info):
                     out += ['', f"### {it['label']}", '', it['text']]
         note.write_text('\n'.join(out) + '\n', encoding='utf-8')
 
+def courtyard(page, photos):
+    """迷宮のページに中庭を足す。何度実行しても同じ結果になる"""
+    page = re.sub(r'/\*yard\*/.*?/\*end yard\*/\n', '', page, flags=re.S)
+    if 'YARD.lit' not in page:
+        page = sub(page, "g.fillStyle=h.side?'#8f2a22':'#a93428';",
+                   "const lit=typeof YARD!=='undefined'&&YARD.lit(h);if(typeof YARD!=='undefined')YARD.air(x,col,dx-dy*k,dy+dx*k,h.d,half,scale);"
+                   "g.fillStyle=lit?(h.side?'#d6cdb8':'#ebe4d2'):h.side?'#8f2a22':'#a93428';")
+        page = sub(page, "g.fillStyle='#4a2318';", "g.fillStyle=lit?'#9c957f':'#4a2318';")
+        page = sub(page, "Math.min(.85,h.d/9)", "lit?Math.min(.22,h.d/40):Math.min(.85,h.d/9)")
+        page = sub(page, "const c=cast(dx,dy);front=", "if(typeof YARD!=='undefined')YARD.beams(W,H);\n  const c=cast(dx,dy);front=")
+    if not photos:
+        return page
+    code = (here / 'courtyard.js').read_text(encoding='utf-8').replace('__PHOTOS__', js(photos))
+    return sub(page, "const mini=document.getElementById('mini')", '/*yard*/' + code + "/*end yard*/\nconst mini=document.getElementById('mini')")
+
 def maze_page(folder, info):
     for f in (folder / '写真').glob('*.jpg'):  # 控えから戻した直後は縮小版が無い
         thumb(f, folder)
     if (folder / info['page']).exists():
+        page = folder / info['page']
+        old = page.read_text(encoding='utf-8')
+        new = courtyard(old, info.get('courtyard'))
+        if new != old:
+            page.write_text(new, encoding='utf-8')
         return
     maze, line, D = read_const(proto / 'kyoto-map' / 'maze.html')
     for it in D['items']:
@@ -73,7 +93,7 @@ def maze_page(folder, info):
     maze = maze.replace(line, 'const D=' + js(D) + ';')
     maze = sub(maze, "src.replace('_ndlocr/_thumbs/','/')", "src.replace('縮小/','写真/')")
     maze = sub(maze, 'href="kyoto.html"', 'href="../地図.html"')
-    (folder / info['page']).write_text(maze, encoding='utf-8')
+    (folder / info['page']).write_text(courtyard(maze, info.get('courtyard')), encoding='utf-8')
     note = folder / '記録.md'
     if not note.exists():
         out = [f"# {info['title']}", '', f"- 会場: {info['venue']}", f"- 見た日: {info['date']}(写真の撮影日)", '', '## 感想', '', '',
@@ -159,7 +179,14 @@ lines = []
 for folder, info in infos:
     t = folder / '台詞.json'
     said = json.loads(t.read_text(encoding='utf-8')) if t.exists() else {}
-    lines.append({'id': folder.name, 'title': info['title'], 'venue': info['venue'], 'date': info['date'], **said})
+    if info['form'] == '迷宮':
+        photos = [unquote(i['img']) for i in read_const(folder / info['page'])[2]['items'] if i.get('img')]
+    else:
+        photos = ['縮小/' + n for r in info['rooms'] for n, label in r['photos'] if not label.startswith('解説')]
+    shots = [str(Image.open(f).getexif().get_ifd(0x8769).get(36867, '')) for f in folder.rglob('*')
+             if f.suffix.lower() in ('.jpg', '.jpeg') and '縮小' not in f.parts]
+    first = min((s for s in shots if s), default='')  # いちばん早い写真の撮影日時
+    lines.append({'first': first, 'id': folder.name, 'title': info['title'], 'venue': info['venue'], 'date': info['date'], 'page': info['page'], 'photos': photos, **said})
 (year / '幽霊.js').write_text('window.GHOST_DATA=' + js(lines) + ';\n', encoding='utf-8')
 for path, up in [(year / '地図.html', '')] + [(f / i['page'], '../') for f, i in infos]:
     text = path.read_text(encoding='utf-8')

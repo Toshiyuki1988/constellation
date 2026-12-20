@@ -19,6 +19,15 @@
 #gtalk.open{display:flex}
 #gpenbtn{position:fixed;left:12px;top:45%;z-index:10;width:48px;height:48px;border-radius:50%;background:#111c;color:#fff6c2;border:1px solid #ffd84a;box-shadow:0 0 14px #ffc40088;font-size:22px;cursor:pointer}
 #gpenbtn:hover{box-shadow:0 0 22px #ffc400}
+#ghost{transition:transform 2.4s ease,opacity 3s}
+#ghost.quick{transition:opacity 3s}
+#ghost.gone{opacity:0;pointer-events:none}
+#ghost.away .eye{opacity:0}
+#gheld{position:fixed;display:none;padding:6px 6px 16px;background:#fff;border:1px solid #0003;box-shadow:0 6px 18px #0008;transform:rotate(-4deg);cursor:pointer;opacity:0;transition:opacity 2.5s}
+#gheld.on{opacity:1}
+#gheld img{display:block;max-width:104px;max-height:104px}
+#gfound{position:fixed;inset:0;z-index:12;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000d;color:#fff;font:13px 'Zen Kaku Gothic New',sans-serif}
+#gfound img{max-width:80vw;max-height:74vh}#gfound a{color:#fff}
 #gsay{position:fixed;z-index:7;display:none;max-width:200px;background:#fff;color:#111;border:1px solid #111;border-radius:12px;padding:8px 12px;font:12px/1.7 'Yu Gothic UI',sans-serif;pointer-events:none}
 #gtalk>div{padding:8px 10px;display:flex;gap:6px;flex-wrap:wrap}
 #gtalk .log{display:block;overflow:auto;flex:1;min-height:90px;white-space:pre-wrap}
@@ -34,8 +43,8 @@
   ghost.title = '幽霊';
   ghost.innerHTML = `<svg width="64" height="84" viewBox="0 0 64 84">
 <path d="M32 4C16 4 10 18 10 34C10 50 6 60 4 68C10 66 12 72 17 71C22 70 23 64 29 66C34 68 35 74 41 72C46 70 47 66 54 67C50 58 54 48 54 34C54 18 48 4 32 4Z" fill="#fff" stroke="#111" stroke-width="1.6"/>
-<rect x="19" y="26" width="11" height="13" fill="#fff" stroke="#111" stroke-width="2.4"/><rect x="22" y="31" width="5" height="5" fill="#111"/>
-<circle cx="42" cy="32" r="3.6" fill="#111"/>
+<g class="eye"><rect x="19" y="26" width="11" height="13" fill="#fff" stroke="#111" stroke-width="2.4"/><rect x="22" y="31" width="5" height="5" fill="#111"/>
+<circle cx="42" cy="32" r="3.6" fill="#111"/></g>
 <path d="M54 67C62 68 58 78 48 77C40 76 38 82 46 83" fill="none" stroke="#111" stroke-width="1.4" stroke-linecap="round"/></svg>`;
   const tag = document.createElement('span');
   ghost.append(tag);
@@ -342,6 +351,127 @@
   const open = ghost.onclick;
   ghost.onclick = () => { if (!wasDragged()) { open(); place(); } };
   ghost.ondblclick = () => { pins[mode()] = null; keep(mode(), null); place(); };
+
+  // まねして見る: あなたがしばらく手を止めると、幽霊はいったん消え、別の展覧会の写真を持ってきて背を向けて眺める
+  const WAIT = load('wait') || 20000;  // ミリ秒
+  const others = list.filter((e) => e !== here && e.photos && e.photos.length);
+  if (here) {
+    const held = document.createElement('div');
+    held.id = 'gheld';
+    held.innerHTML = '<img alt="">';
+    const found = document.createElement('div');
+    found.id = 'gfound';
+    found.innerHTML = '<img alt=""><div></div><a></a><small>どこかを押すと閉じる</small>';
+    document.body.append(held, found);
+    for (const type of ['pointerdown', 'wheel', 'keydown']) found.addEventListener(type, (e) => e.stopPropagation());
+    let still = performance.now(), state = 'here', timer = null, seen = null, at = [0, 0];
+    const src = () => '../' + encodeURIComponent(seen.show.id) + '/' + seen.file.split('/').map(encodeURIComponent).join('/');
+    const after = (ms, run) => { clearTimeout(timer); timer = setTimeout(run, ms); };
+    const settle = () => { state = 'here'; held.classList.remove('on'); held.style.display = 'none'; ghost.classList.remove('gone', 'away'); };
+    function leave() {
+      state = 'leaving';
+      ghost.classList.add('gone');
+      after(5000, () => {
+        const show = others[Math.floor(Math.random() * others.length)];
+        seen = {show, file: show.photos[Math.floor(Math.random() * show.photos.length)]};
+        held.firstChild.src = src();
+        state = 'watching';
+        ghost.classList.add('away');
+        ghost.classList.remove('gone');
+        const r = ghost.getBoundingClientRect();
+        held.style.display = 'block';
+        held.style.left = Math.min(innerWidth - 130, r.right + 6) + 'px';
+        held.style.top = Math.max(8, r.top - 50) + 'px';
+        held.style.zIndex = ghost.style.zIndex;
+        held.offsetWidth;
+        held.classList.add('on');
+      });
+    }
+    function show() {
+      found.querySelector('img').src = src();
+      found.querySelector('div').textContent = `さっきは「${seen.show.title}」(${seen.show.date})の写真を見てたの。`;
+      const a = found.querySelector('a');
+      a.textContent = 'この展覧会へ行く →';
+      a.href = '../' + encodeURIComponent(seen.show.id) + '/' + encodeURIComponent(seen.show.page);
+      found.style.display = 'flex';
+    }
+    found.onclick = () => { found.style.display = 'none'; still = performance.now(); settle(); };
+    held.onclick = (e) => { e.stopPropagation(); show(); };
+    const talkOrShow = ghost.onclick;
+    ghost.onclick = () => (state === 'here' ? talkOrShow() : (state === 'watching' || state === 'closing') && !wasDragged() && show());
+    function act(e) {
+      if (e.type === 'pointermove') {  // わずかな揺れは数えない
+        if (Math.hypot(e.clientX - at[0], e.clientY - at[1]) < 6) return;
+        at = [e.clientX, e.clientY];
+      }
+      still = performance.now();
+      if (state === 'here' || state === 'strolling' || found.style.display === 'flex' || e.target === held.firstChild || ghost.contains(e.target)) return;
+      if (state === 'leaving') { clearTimeout(timer); return settle(); }
+      if (state === 'watching') {  // すぐには片づけない。のぞきに来る時間を残す
+        state = 'closing';
+        after(4000, () => { held.classList.remove('on'); after(2500, settle); });
+      }
+    }
+    for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(type, act, true);
+    held.addEventListener('pointerenter', () => { if (state === 'closing') { clearTimeout(timer); state = 'watching'; held.classList.add('on'); } });
+    setInterval(() => {
+      if (document.hidden || talk.classList.contains('open') || document.getElementById('gpen')) still = performance.now();
+      else if (state === 'here' && others.length && performance.now() - still > WAIT) leave();
+    }, 500);
+
+    // 気まぐれ: 数分に一度、ふらっと姿を消して戻ってくる
+    const stroll = () => setTimeout(() => {
+      if (state === 'here' && !document.hidden && !talk.classList.contains('open') && !document.getElementById('gpen')) {
+        state = 'strolling';
+        ghost.classList.add('gone');
+        after(8000, settle);
+      }
+      stroll();
+    }, load('stroll') || 120000 + Math.random() * 180000);
+    stroll();
+  }
+
+  // 時計: その日いちばん早く撮った写真の時刻から、ページを開いている間、時が進む
+  if (here && here.first) {
+    const [y, mo, d, h, mi, s] = here.first.split(/[: ]/).map(Number);
+    const from = new Date(y, mo - 1, d, h, mi, s).getTime(), opened = Date.now();
+    const clock = document.createElement('div');
+    clock.id = 'gclock';
+    clock.style.cssText = "position:fixed;right:14px;top:12px;z-index:1;pointer-events:none;background:#000b;color:#fff;padding:5px 12px;border-radius:4px;font:15px/1.4 'IBM Plex Mono',Consolas,monospace";
+    const two = (n) => String(n).padStart(2, '0');
+    const tick = () => {
+      const t = new Date(from + Date.now() - opened);
+      clock.textContent = `${t.getFullYear()}年${t.getMonth() + 1}月${t.getDate()}日${two(t.getHours())}:${two(t.getMinutes())}:${two(t.getSeconds())}`;
+    };
+    // 時計のそばにポインタがあると、秒を刻む音が聞こえる(近いほど大きい)。音は合成
+    let sound = null, near = 0, tock = false;
+    const unlock = () => { sound = sound || new (window.AudioContext || window.webkitAudioContext)(); sound.resume(); };
+    for (const type of ['pointerdown', 'keydown']) addEventListener(type, unlock, true);
+    addEventListener('pointermove', (e) => {
+      const r = clock.getBoundingClientRect();
+      const far = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));
+      near = Math.max(0, 1 - far / 260);
+    }, true);
+    document.documentElement.addEventListener('pointerleave', () => (near = 0));
+    function click() {
+      if (!sound || sound.state !== 'running' || !near || document.hidden) return;
+      tock = !tock;
+      const n = Math.floor(sound.sampleRate * 0.03), buffer = sound.createBuffer(1, n, sound.sampleRate), data = buffer.getChannelData(0);
+      for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (n / 9));
+      const src = sound.createBufferSource(), band = sound.createBiquadFilter(), gain = sound.createGain();
+      src.buffer = buffer;
+      band.type = 'bandpass';
+      band.frequency.value = tock ? 1700 : 2500;
+      band.Q.value = 6;
+      gain.gain.value = 0.9 * near * near;
+      src.connect(band).connect(gain).connect(sound.destination);
+      src.start();
+      clock.dataset.ticks = (Number(clock.dataset.ticks) || 0) + 1;
+    }
+    tick();
+    setInterval(() => { tick(); click(); }, 1000);
+    document.body.append(clock);
+  }
 
   // 地図や論考を動かしている間は、遅れずについていく
   setInterval(() => { if (dragging) return; ghost.classList.toggle('quick', performance.now() > moving); place(); }, 120);
