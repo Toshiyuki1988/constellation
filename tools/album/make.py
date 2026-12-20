@@ -33,6 +33,8 @@ def thumb(f, folder):
         return out, im.size
 
 def wall_page(folder, info):
+    if (folder / '論考.md').exists() and not any(r.get('essay') for r in info['rooms']):
+        info['rooms'][0]['essay'] = '論考.md'
     rooms = []
     for room in info['rooms']:
         items = []
@@ -150,6 +152,9 @@ gdir = year.parent / 'ghost'
 gdir.mkdir(exist_ok=True)
 for name in ('ghost.js', 'server.mjs'):
     shutil.copy2(here / 'ghost' / name, gdir / name)
+if not (gdir / '論考の書き方.md').exists():  # 手で直した内容は残す
+    shutil.copy2(here / 'ghost' / '論考の書き方.md', gdir)
+(gdir / 'config.json').write_text(json.dumps({'make': str(here.resolve() / 'make.py')}), encoding='utf-8')
 lines = []
 for folder, info in infos:
     t = folder / '台詞.json'
