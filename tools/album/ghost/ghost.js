@@ -188,7 +188,9 @@
       const area = Math.max(0, Math.min(box[2], r.right) - Math.max(box[0], r.left)) * Math.max(0, Math.min(box[3], r.bottom) - Math.max(box[1], r.top));
       if (area > most && img.naturalWidth) { most = area; best = img; }
     }
-    return best || document.getElementById('c');
+    // 迷宮や地図の画面そのもの(旧: #c / 新: #view など。ペンと小さな地図の canvas は除く)
+    return best || document.getElementById('c') || [...document.querySelectorAll('canvas')]
+      .filter((c) => c.id !== 'gpen' && c.id !== 'mini').sort((p, q) => q.width * q.height - p.width * p.height)[0] || null;
   }
 
   function pen() {
