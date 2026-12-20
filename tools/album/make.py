@@ -3,7 +3,7 @@
 # 使い方: python make.py [年のフォルダ]
 import json, math, pathlib, re, shutil, subprocess, sys
 from urllib.parse import quote, unquote
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageStat
 
 here = pathlib.Path(__file__).parent
 proto = pathlib.Path('D:/Constellation_V2')
@@ -75,25 +75,66 @@ def courtyard(page, photos):
     code = (here / 'courtyard.js').read_text(encoding='utf-8').replace('__PHOTOS__', js(photos))
     return sub(page, "const mini=document.getElementById('mini')", '/*yard*/' + code + "/*end yard*/\nconst mini=document.getElementById('mini')")
 
+def build_maze(folder, info):
+    """情報.json の rooms から迷宮を作る(写真は展覧会フォルダの直下)"""
+    items, rooms = [], []
+    for n, room in enumerate(info['rooms']):
+        panels = []
+        for name, label in room['photos']:
+            thumb(folder / name, folder)
+            with Image.open(folder / name) as im:
+                time = str(im.getexif().get_ifd(0x8769).get(36867, ''))[11:16]
+            if label.startswith('解説'):
+                t = folder / '読み取り' / (pathlib.Path(name).stem + '.txt')
+                text = [x for x in t.read_text(encoding='utf-8').split('\n') if x.strip()] if t.exists() else []
+                panels.append({'title': room['title'], 'text': text})
+                with Image.open(folder / '縮小' / name) as im:
+                    wall = ImageStat.Stat(im.convert('RGB').resize((60, 80))).median
+                first = text[0].split('。')[0] + '。' if text else ''
+                items.append({'title': room['title'], 'text': first, 'time': time, 'room': n, 'wall': '#%02x%02x%02x' % tuple(wall)})
+            else:
+                items.append({'img': '縮小/' + quote(name), 'title': room['title'], 'time': time, 'room': n, 'own': ''})
+        rooms.append(panels)
+    D = {'items': items, 'rooms': rooms}
+    page = (here.parent / 'kyoto-map' / 'maze_template.html').read_text(encoding='utf-8').replace('__DATA__', js(D))
+    head = info.get('head', info['title'])
+    page = sub(page, '<title>迷宮 — LINDER STERLING</title>', f'<title>迷宮 — {head}</title>')
+    page = sub(page, '<b>LINDER: GODDESS OF THE MIND</b>', f'<b>{head}</b>')
+    page = sub(page, "src.replace('_ndlocr/_thumbs/','/')", "src.replace('縮小/','')")
+    return page, D
+
+def lighthouse(page, info):
+    colors = info.get('walls')  # [暗い面, 明るい面, 腰板]
+    if colors:
+        for old, new in zip(('#8f2a22', '#a93428', '#4a2318'), colors):
+            page = page.replace(old, new)
+    if not info.get('light'):
+        return page
+    code = (here / 'lighthouse.js').read_text(encoding='utf-8').replace('__GLOW__', js(info.get('glow', [])))
+    return sub(page, "const mini=document.getElementById('mini')", code + "\nconst mini=document.getElementById('mini')")
+
 def maze_page(folder, info):
     for f in (folder / '写真').glob('*.jpg'):  # 控えから戻した直後は縮小版が無い
         thumb(f, folder)
-    if (folder / info['page']).exists():
+    if (folder / info['page']).exists() and 'rooms' not in info:
         page = folder / info['page']
         old = page.read_text(encoding='utf-8')
         new = courtyard(old, info.get('courtyard'))
         if new != old:
             page.write_text(new, encoding='utf-8')
         return
-    maze, line, D = read_const(proto / 'kyoto-map' / 'maze.html')
-    for it in D['items']:
-        if it.get('img'):
-            it['img'] = '縮小/' + unquote(it['img'].rsplit('/', 1)[1])
-            assert (folder / it['img']).exists() and (folder / '写真' / it['img'].split('/')[1]).exists(), it['img']
-    maze = maze.replace(line, 'const D=' + js(D) + ';')
-    maze = sub(maze, "src.replace('_ndlocr/_thumbs/','/')", "src.replace('縮小/','写真/')")
+    if 'rooms' in info:
+        maze, D = build_maze(folder, info)
+    else:  # 最初の迷宮(リンダー展)は、試作で作ったページを写す
+        maze, line, D = read_const(proto / 'kyoto-map' / 'maze.html')
+        for it in D['items']:
+            if it.get('img'):
+                it['img'] = '縮小/' + unquote(it['img'].rsplit('/', 1)[1])
+                assert (folder / it['img']).exists() and (folder / '写真' / it['img'].split('/')[1]).exists(), it['img']
+        maze = maze.replace(line, 'const D=' + js(D) + ';')
+        maze = sub(maze, "src.replace('_ndlocr/_thumbs/','/')", "src.replace('縮小/','写真/')")
     maze = sub(maze, 'href="kyoto.html"', 'href="../地図.html"')
-    (folder / info['page']).write_text(courtyard(maze, info.get('courtyard')), encoding='utf-8')
+    (folder / info['page']).write_text(lighthouse(courtyard(maze, info.get('courtyard')), info), encoding='utf-8')
     note = folder / '記録.md'
     if not note.exists():
         out = [f"# {info['title']}", '', f"- 会場: {info['venue']}", f"- 見た日: {info['date']}(写真の撮影日)", '', '## 感想', '', '',
