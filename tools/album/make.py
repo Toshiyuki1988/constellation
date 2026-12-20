@@ -63,6 +63,8 @@ def wall_page(folder, info):
 def courtyard(page, photos):
     """迷宮のページに中庭を足す。何度実行しても同じ結果になる"""
     page = re.sub(r'/\*yard\*/.*?/\*end yard\*/\n', '', page, flags=re.S)
+    if not photos and 'YARD.lit' not in page:  # 一から手で作った迷宮ページには、共通の部品を足さない
+        return page
     if 'YARD.lit' not in page:
         page = sub(page, "g.fillStyle=h.side?'#8f2a22':'#a93428';",
                    "const lit=typeof YARD!=='undefined'&&YARD.lit(h);if(typeof YARD!=='undefined')YARD.air(x,col,dx-dy*k,dy+dx*k,h.d,half,scale);"
