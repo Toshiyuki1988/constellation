@@ -177,7 +177,7 @@ for folder, info in infos:
     else:
         img = '縮小/' + next(n for r in info['rooms'] for n, label in r['photos'] if not label.startswith('解説'))
     assert (folder / img).exists(), img
-    M['thumbs'][info['venue']] = [quote(f'{folder.name}/{img}'), ('迷宮' if info['form'] == '迷宮' else '展示') + ' →']
+    M['thumbs'][info['venue']] = [quote(f'{folder.name}/{img}'), '→']  # アプリには「迷宮」「展示」の語を出さない
 M.pop('cover', None)
 page = page.replace(line, 'const D=' + js(M) + ';')
 page = re.sub(r'<link href="https://fonts\.googleapis\.com[^>]*>\n?', '', page)
