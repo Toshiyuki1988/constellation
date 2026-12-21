@@ -65,7 +65,8 @@ def cut(a, b, new):
 SECTION = r'''/* ================= 【この展覧会】白い大広間と、長い白い台 ================= */
 const P=n=>'縮小/IMG_'+n+'.jpg';
 const IM={};
-await Promise.all(SEQ.map(async s=>{IM[s.src]=await loadImg(s.src);}));
+const DAI=['sandsq','wool','stone1','disc','cube','chip','block','mound','cubes6','foil','seeds','boulder','sponge','dish','patch'];
+await Promise.all([...SEQ.map(s=>s.src),...DAI.map(k=>'台/'+k+'.png')].map(async s=>{IM[s]=await loadImg(s);}));
 const MW=30,MH=16;
 const g=Array.from({length:MH},()=>Array(MW).fill(1));
 const zoneOf=Array.from({length:MH},()=>Array(MW).fill(''));
@@ -77,7 +78,7 @@ const ZG=Array.from({length:MH},(_,y)=>Array.from({length:MW},(_,x)=>zoneOf[y][x
 {const q=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(ZG[y][x])q.push([x,y]);
  while(q.length){const[x,y]=q.shift();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<MW&&Y<MH&&!ZG[Y][X]){ZG[Y][X]=ZG[y][x];q.push([X,Y]);}}}}
 const LAMP={x:-99,y:-99};
-const PL={x0:5,x1:20.5,y0:6.9,y1:8.1,h:.36};          // 長い白い台(ウレタン)
+const PL={x0:5,x1:20.5,y0:7.1,y1:7.9,h:.3};          // 長い白い台(ウレタン)
 const SP={x:11.9,y:7.5};                                // 台の上の砂の四角(ここに芽が出る)
 const PSEG=PSEGLIST;
 const nameOf=s=>decodeURIComponent((s||'').split('/').pop());
@@ -168,17 +169,13 @@ H3+`in vec2 vUv;uniform sampler2D uTex;out vec4 o;void main(){vec4 c=texture(uTe
 const P_QUAD=prog(''')
 
 PLINTH = r'''/* ================= 長い白い台と、台の上(野田幸江の什器のかたち) ================= */
-const topC=mkC(2064,160),topT=gl.createTexture();
-{const x=topC.getContext('2d'),r=rng(9272);x.fillStyle='#f6f4ec';x.fillRect(0,0,2064,160);
- for(let i=0;i<500;i++){x.fillStyle=r()<.5?'#00000008':'#ffffff30';x.fillRect(r()*2064,r()*160,1+r()*3,1+r()*2);}
- const stone=(u,v,rx,ry,c)=>{x.fillStyle=c;x.beginPath();x.ellipse(u,v,rx,ry,r()*3,0,TAU);x.fill();x.fillStyle='#00000018';x.beginPath();x.ellipse(u+3,v+4,rx,ry*.8,0,0,TAU);x.fill();x.fillStyle=c;x.beginPath();x.ellipse(u,v,rx,ry,r()*3,0,TAU);x.fill();};
- const sand=(u,v,w,h)=>{x.fillStyle='#c9ab74';x.fillRect(u-w/2,v-h/2,w,h);for(let i=0;i<260;i++){x.fillStyle=r()<.5?'#e4cd9a':'#a98c58';x.fillRect(u-w/2+r()*w,v-h/2+r()*h,1+r()*2,1+r()*2);}};
- for(let k=0;k<46;k++){const u=70+r()*1920,v=22+r()*116;if(Math.abs(u-919)<110)continue;
-  const t=r();if(t<.3)stone(u,v,7+r()*16,5+r()*10,['#9a9484','#b8aa8e','#7d7668','#c9bda4'][Math.floor(r()*4)]);
-  else if(t<.5)sand(u,v,40+r()*60,30+r()*40);else if(t<.7){x.fillStyle='#d8873a';x.fillRect(u,v,6+r()*8,3+r()*4);}
-  else if(t<.85){x.fillStyle='#ece9df';x.fillRect(u,v,16+r()*12,14+r()*10);x.strokeStyle='#0002';x.strokeRect(u,v,16,14);}
-  else{x.strokeStyle='#8a8f8a';x.lineWidth=3;x.beginPath();x.arc(u,v,10+r()*8,0,TAU);x.stroke();}}
- sand(919,80,124,112);x.fillStyle='#8c6f43';x.fillRect(905,60,20,2);x.fillRect(905,68,28,2);x.fillRect(905,76,16,2); // 文字のような押し跡
+const topC=mkC(4096,320),topT=gl.createTexture();
+{const x=topC.getContext('2d'),r=rng(9272);x.fillStyle='#f3eedb';x.fillRect(0,0,4096,320);
+ for(let i=0;i<3200;i++){x.fillStyle=r()<.5?'#0000000a':'#ffffff38';x.fillRect(r()*4096,r()*320,1+r()*4,1+r()*3);} // ウレタンの孔
+ const PXC=4096/(PL.x1-PL.x0),PYC=320/(PL.y1-PL.y0);
+ const flat=(k,wx,vy,wc)=>{const im=IM['台/'+k+'.png'];if(!im)return;const w=wc*PXC,h=wc*im.height/im.width*1.3*PYC,u=(wx-PL.x0)*PXC;x.drawImage(im,u-w/2,vy-h/2,w,h);}; // 斜めの写真で縮んだ縦を戻して貼る
+ flat('mound',7,150,.45);flat('dish',5.9,120,.2);flat('disc',8.6,95,.17);flat('cube',9.3,215,.09);flat('patch',13.6,205,.2);flat('chip',12.9,250,.07);
+ flat('seeds',15.4,150,.45);flat('cubes6',17.8,120,.2);flat('block',19.2,200,.17);flat('sandsq',SP.x,160,.36);
  gl.bindTexture(gl.TEXTURE_2D,topT);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,topC);gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,8);}
@@ -197,6 +194,7 @@ function drawPlant(c,w,h,s,paper){const x=c.getContext('2d');x.clearRect(0,0,w,h
  if(s>.62&&s<.86){x.fillStyle='#d9e8c2';x.beginPath();x.ellipse(tx,top-6*u,4*u+6*u*(s-.62),9*u+16*u*(s-.62),0,0,TAU);x.fill();}
  if(s>=.86){const k=Math.min(1,(s-.86)/.14);x.save();x.translate(tx,top-8*u);for(let i=0;i<6;i++){x.rotate(TAU/6);x.fillStyle=i%2?'#f6e6ea':'#fbf1f3';x.beginPath();x.ellipse(0,-14*u*k-4*u,5*u*k,15*u*k,0,0,TAU);x.fill();x.fillStyle='#e8a9b9';x.fillRect(-1*u,-28*u*k-2*u,2*u,5*u*k);}
   x.restore();x.fillStyle='#d9a441';x.beginPath();x.arc(tx,top-8*u,2.5*u,0,TAU);x.fill();}}
+const UPR=[['boulder',16.5,7.6,.36],['foil',6.4,7.7,.28],['wool',14.2,7.65,.14],['stone1',9.8,7.3,.13],['sponge',18.6,7.35,.2],['wool',7.9,7.7,.13]].map(([k,x,y,w])=>({k,x,y,w,t:IM['台/'+k+'.png']?mkTex(IM['台/'+k+'.png']):null,ar:IM['台/'+k+'.png']?IM['台/'+k+'.png'].height/IM['台/'+k+'.png'].width:1}));
 const plantC=mkC(128,256),plantT=gl.createTexture();let plantQ=-1;
 gl.bindTexture(gl.TEXTURE_2D,plantT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 
@@ -214,7 +212,10 @@ function drawPlinth(now,vp,eye){
  for(const u of[.3,.6]){const nx=x0+(x1-x0)*u;draw(wq(nx+.5,y1+.004,nx,y1+.004,.0,.1),0,.16,.14,.12);}
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,topT);gl.uniform1i(P_QUAD.u('uTex'),0);
  draw([...V(x0,h,y0,0,0),...V(x1,h,y0,1,0),...V(x1,h,y1,1,1),...V(x0,h,y0,0,0),...V(x1,h,y1,1,1),...V(x0,h,y1,0,1)],1);
- if(s>0){const vx=px-SP.x,vz=py-SP.y,d=Math.hypot(vx,vz)||.01,ux=vx/d,uz=vz/d,Rx=uz,Rz=-ux,W=.07,H=.3;
+ {useP(P_BILL);gl.bindBuffer(gl.ARRAY_BUFFER,QVBO);attr(P_BILL,'aPos',3,5,0);attr(P_BILL,'aUv',2,5,3);gl.uniformMatrix4fv(P_BILL.u('uVP'),false,vp);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(P_BILL.u('uTex'),0);
+  for(const o of UPR){if(!o.t)continue;const vx=px-o.x,vz=py-o.y,d=Math.hypot(vx,vz)||.01,ux=vx/d,uz=vz/d,Rx=uz,Rz=-ux,W=o.w/2,H=o.w*o.ar;gl.bindTexture(gl.TEXTURE_2D,o.t);
+   const Q=(w,y,u,v)=>[o.x+Rx*w+ux*.01,PL.h-.01+y,o.y+Rz*w+uz*.01,u,v];gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([...Q(-W,H,0,0),...Q(W,H,1,0),...Q(W,0,1,1),...Q(-W,H,0,0),...Q(W,0,1,1),...Q(-W,0,0,1)]),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,6);}}
+ if(s>0){const vx=px-SP.x,vz=py-SP.y,d=Math.hypot(vx,vz)||.01,ux=vx/d,uz=vz/d,Rx=uz,Rz=-ux,W=.05,H=.2;
   useP(P_BILL);gl.bindBuffer(gl.ARRAY_BUFFER,QVBO);attr(P_BILL,'aPos',3,5,0);attr(P_BILL,'aUv',2,5,3);gl.uniformMatrix4fv(P_BILL.u('uVP'),false,vp);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,plantT);gl.uniform1i(P_BILL.u('uTex'),0);
   const P1=(w,y,u,v)=>[SP.x+Rx*w+ux*.01,h+y,SP.y+Rz*w+uz*.01,u,v];
@@ -262,6 +263,8 @@ rep("function look(){if(el('lb').classList.contains('on')){el('lb').classList.re
 rep('<div id="beams"><i></i><i></i><i></i></div>', '<div class="hud" id="whisper" style="left:50%;bottom:64px;transform:translateX(-50%);font-size:13px;color:#e8e4d4;background:#0007;padding:6px 14px;border-radius:5px;opacity:0;transition:opacity 1.6s;max-width:88vw;text-align:center"></div>')
 rep("<title>迷宮(赤) — Linder: Goddess of the Mind</title>", "<title>迷宮 — それを生きる 川内倫子、野田幸江</title>")
 out = re.sub(r'(<div class="hud" id="top"><a href="[^"]*">← 地図</a><b>)[^<]*(</b>)', r'\1それを生きる — 川内倫子、野田幸江\2', out, count=1)
+rep("const kick=()=>{if(!AU.A){startAudio();el('snd').textContent='♪ 足音: あり';}};",
+    "const amb=new Audio('環境音.m4a');amb.loop=true;amb.volume=.6;\nconst kick=()=>{if(!AU.A){startAudio();el('snd').textContent='♪ 環境音・足音: あり';}if(AU.on)amb.play().catch(()=>{});};\nel('snd').addEventListener('click',()=>{amb.muted=!AU.on;if(AU.on)amb.play().catch(()=>{});});")
 rep('<script src="%E7%95%B0%E5%A4%89%E3%81%AE%E7%B4%A0.js"></script><script src="../../ghost/anomaly.js"></script>\n', '')
 (DST / '迷宮.html').write_text(out, encoding='utf-8')
 print(len(out), 'bytes')
