@@ -66,13 +66,15 @@ const g=Array.from({length:MH},()=>Array(MW).fill(1));
 const carve=(a,b,c,d)=>{for(let y=b;y<=d;y++)for(let x=a;x<=c;x++)g[y][x]=0;};
 const solid=(a,b,c,d)=>{for(let y=b;y<=d;y++)for(let x=a;x<=c;x++)g[y][x]=1;};
 carve(2,21,13,22);                                   // F 通り庭(入口から奥へ続く細長い土間)
-carve(14,15,25,22);solid(16,17,23,20);               // R 坪庭をめぐる回廊(中の塊が坪庭)
+carve(14,15,25,22);solid(16,17,23,20);carve(17,18,22,19);               // R 坪庭をめぐる回廊(中の塊が坪庭)
 carve(19,4,20,14);solid(19,6,19,6);solid(20,8,20,8);solid(19,10,19,10);solid(20,12,20,12); // A 衝立の廊下(段違いに立つ衝立)
 carve(15,2,25,3);solid(17,2,17,2);solid(22,3,22,3);  // B 座敷(衝立で区切られた畳の間)
 carve(12,2,14,3);carve(4,1,11,5);                    // C 牡丹の間
 carve(26,2,26,3);carve(27,2,34,7);                   // D 一如の間
 carve(26,18,29,19);                                  // E 床の間
+const inGarden=(x,y)=>x>=17&&x<=22&&y>=18&&y<=19;
 function zoneAt(x,y){
+ if(inGarden(Math.floor(x),Math.floor(y)))return'G';
  if(y>=21&&x<=13)return'F';
  if(x>=26&&y>=17)return'E';
  if(x>=14&&x<=25&&y>=15)return'R';
@@ -170,6 +172,8 @@ function clothCanvas(im,w,h){const c=mkC(w,h),x=c.getContext('2d');x.imageSmooth
 
 /* ---------- 壁の面ごとの割り当て ---------- */
 const faceTile=new Map();
+const latticeTile=(()=>{const c=mkC(256,256),x=c.getContext('2d');x.fillStyle='rgba(235,245,235,.07)';x.fillRect(0,0,256,256);x.fillStyle='#1c130c';
+ for(let i=0;i<=256;i+=64)x.fillRect(Math.min(i,250),0,7,256);x.fillRect(0,0,256,10);x.fillRect(0,123,256,9);x.fillRect(0,246,256,10);return{c,h:1,glass:true};})();
 const BLK='#17120f';
 const hangArt=(x,y,f,n,bg)=>faceTile.set(key(x,y,f),artTile(P(n),bg));
 const panelCol=(x,y,f)=>PANELC[hash(x,y,f.charCodeAt(0))%PANELC.length];
@@ -195,7 +199,7 @@ const PANELS=PANELC.map((c,i)=>panelTile(c,i+1)),PEONY=[1,2,4,5,6,7].map(peonyTi
 function getTile(mx,my,f){
  const t=faceTile.get(key(mx,my,f));if(t)return t;
  const d=DIRS.find(o=>o[0]===f),z=ZG[my+d[2]][mx+d[1]];
- if(z==='R'&&inTsubo(mx,my))return TSUBO[hash(mx,my,f.charCodeAt(0))%TSUBO.length];
+ if(inTsubo(mx,my)&&!inGarden(mx,my))return z==='G'?TSUBO[hash(mx,my,f.charCodeAt(0))%TSUBO.length]:latticeTile;
  if(z==='A')return PANELS[PANELC.indexOf(panelCol(mx,my,f))];
  if(z==='C')return PEONY[hash(mx,my,f.charCodeAt(0))%PEONY.length];
  return PLAIN[z]||PLAIN.F;}
@@ -218,8 +222,8 @@ function pano(kind){const s=2,PW=2800,PH=135,c=mkC(PW*s,PH*s),x=c.getContext('2d
 /* ================= 【汎用】WebGL2(GPU)の描画 ================= */
 const gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true});
 if(!gl){document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;left:0;right:0;top:45%;text-align:center;color:#fff">WebGL2 が使えないブラウザです。</p>');return;}
-const WH=1,EYE=.5,ZI={F:0,R:1,A:2,B:3,C:4,D:5,E:6};
-const FOGC=[[34,28,22],[24,18,14],[22,18,28],[30,28,20],[44,18,20],[36,24,44],[14,20,28],[0,0,0]].flatMap(a=>a.map(v=>v/255)),FOGD=[13,15,14,12,11,13,10,10];
+const WH=1,EYE=.5,ZI={F:0,R:1,A:2,B:3,C:4,D:5,E:6,G:7};
+const FOGC=[[34,28,22],[24,18,14],[22,18,28],[30,28,20],[44,18,20],[36,24,44],[14,20,28],[20,32,20]].flatMap(a=>a.map(v=>v/255)),FOGD=[13,15,14,12,11,13,10,10];
 const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
 function mkTex(c){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -250,6 +254,7 @@ void main(){float fx=vW.x,fy=vW.z;float zv=texture(uZone,vec2(fx/${MW}.,fy/${MH}
   col=mix(base+vec3(tn),base*.55,ln(q,.05));col+=h1(floor(fy*2.2)+pl*17.)*5.;col*=1.+.05*sin(fy*40.+pl*3.);}
  else if(zi==3||zi==6){vec2 p=vec2(fx/.9,fy/1.8);float alt=mod(floor(p.x)+floor(p.y),2.);float stripe=sin((alt>.5?fx:fy)*70.)*.5+.5;
   vec3 tatami=vec3(150.,152.,104.)*(zi==6?.62:1.)*(.94+.06*stripe);float edge=max(ln(p.x,.035),ln(p.y,.018));col=mix(tatami,vec3(30.,36.,28.),edge);}
+ else if(zi==7){float n=h1(floor(fx*9.)+floor(fy*9.)*57.);col=vec3(38.+n*30.,64.+n*42.,36.+n*22.);col=mix(col,vec3(88.,96.,92.),.55*smoothstep(.92,1.,h1(floor(fx*4.)*3.+floor(fy*4.)*29.)));}
  else{col=vec3(26.,19.,32.)+vec3(12.)*smoothstep(.85,1.,sin(fx*.9)*sin(fy*.9));}
  col/=255.;float d=distance(uEye,vW);o=vec4(mix(col,uFogC[zi],min(.9,d/uFogD[zi])),1.);}`);
 const P_SKY=prog(H3+`in vec2 aP;out vec2 vP;void main(){vP=aP;gl_Position=vec4(aP,.999,1.);}`,
@@ -257,8 +262,65 @@ H3+`in vec2 vP;uniform vec3 uF,uR,uU;uniform vec2 uTan;uniform sampler2D uPano;o
 void main(){vec3 d=normalize(uF+uR*vP.x*uTan.x+uU*vP.y*uTan.y);float az=atan(d.z,d.x),el=atan(d.y,length(d.xz));
  o=vec4(texture(uPano,vec2(az/6.2831853,clamp(1.-el/.62,0.,1.))).rgb,1.);}`);
 
+/* ---------- 立体: 坪庭の竹(風で揺れる)と、のれん(布のシミュレーション) ---------- */
+const P_MESH=prog(H3+`in vec3 aPos;in vec3 aN;in vec3 aCol;in float aPh;uniform mat4 uVP;uniform float uTime;out vec3 vC;out vec3 vW;out vec3 vN;
+void main(){vec3 p=aPos;float h=max(aPos.y,0.);float k=h*h;p.x+=(sin(uTime*1.3+aPh)*.012+sin(uTime*2.9+aPh*1.7)*.004)*k;p.z+=cos(uTime*1.1+aPh*.8)*.009*k;vC=aCol;vN=aN;vW=p;gl_Position=uVP*vec4(p,1.);}`,
+H3+`in vec3 vC;in vec3 vW;in vec3 vN;uniform int uZ;`+FOGU+`out vec4 o;
+void main(){float l=.5+.5*abs(dot(normalize(vN),normalize(vec3(.3,.8,.4))));vec3 c=vC*l;float d=distance(uEye,vW);o=vec4(mix(c,uFogC[uZ],min(.9,d/uFogD[uZ])),1.);}`);
+const P_CLOTH=prog(H3+`in vec3 aPos;in vec2 aUv;uniform mat4 uVP;out vec2 vUv;out vec3 vW;void main(){vUv=aUv;vW=aPos;gl_Position=uVP*vec4(aPos,1.);}`,
+H3+`in vec2 vUv;in vec3 vW;uniform sampler2D uTex;uniform int uZ;`+FOGU+`out vec4 o;
+void main(){vec4 c=texture(uTex,vUv);float d=distance(uEye,vW);o=vec4(mix(c.rgb*(.78+.22*vUv.y*0.),uFogC[uZ],min(.9,d/uFogD[uZ])),1.);}`);
+const MESHV=[];const mv=(x,y,z,nx,ny,nz,r,g2,b,ph)=>MESHV.push(x,y,z,nx,ny,nz,r,g2,b,ph);
+{const r=rng(77),GX0=17.35,GX1=22.65,GZ0=18.3,GZ1=19.7,SIDES=8;
+ const hex=(c)=>[parseInt(c.slice(1,3),16)/255,parseInt(c.slice(3,5),16)/255,parseInt(c.slice(5,7),16)/255];
+ for(let i=0;i<26;i++){const bx=GX0+r()*(GX1-GX0),bz=GZ0+r()*(GZ1-GZ0);if(Math.hypot(bx-20,bz-19)<.5&&r()<.7)continue; // 中ほどに石の空き
+  const H=.88+r()*.3,rad=.016+r()*.012,lx=(r()-.5)*.06,lz=(r()-.5)*.06,ph=r()*6.28,nodes=Math.floor(H/.14);
+  for(let n=0;n<nodes;n++){const y0=n*H/nodes,y1=(n+1)*H/nodes,t0=1-y0/H*.35,t1=1-y1/H*.35,cc=hex(n%2?'#6f9548':'#7aa04f');
+   for(let k=0;k<SIDES;k++){const a0=k/SIDES*TAU,a1=(k+1)/SIDES*TAU;
+    const P=(a,y,t)=>[bx+lx*y/H+Math.cos(a)*rad*t,y,bz+lz*y/H+Math.sin(a)*rad*t];
+    const A=P(a0,y0,t0),B=P(a1,y0,t0),C=P(a1,y1,t1),Dd=P(a0,y1,t1),nA=[Math.cos(a0),0,Math.sin(a0)],nB=[Math.cos(a1),0,Math.sin(a1)];
+    for(const[q,nn]of[[A,nA],[B,nB],[C,nB],[A,nA],[C,nB],[Dd,nA]])mv(q[0],q[1],q[2],nn[0],nn[1],nn[2],cc[0],cc[1],cc[2],ph);}
+   // 節(少し太く、濃い)
+   const yy=y1-.012,tt=t1*1.18,dk=hex('#3f5f2c');
+   for(let k=0;k<SIDES;k++){const a0=k/SIDES*TAU,a1=(k+1)/SIDES*TAU;const P=(a,y)=>[bx+lx*y/H+Math.cos(a)*rad*tt,y,bz+lz*y/H+Math.sin(a)*rad*tt];
+    const A=P(a0,yy),B=P(a1,yy),C=P(a1,yy+.022),Dd=P(a0,yy+.022);for(const q of[A,B,C,A,C,Dd])mv(q[0],q[1],q[2],Math.cos(a0),0,Math.sin(a0),dk[0],dk[1],dk[2],ph);}
+   if(n>=nodes*.45){for(let b=0;b<3;b++){const ang=r()*TAU,len=.16+r()*.1,w=.022,yb=y1,lc=hex(r()<.5?'#4d7a36':'#6c9a45'),
+     cx=bx+lx*yb/H,cz=bz+lz*yb/H,tx=cx+Math.cos(ang)*len,tz=cz+Math.sin(ang)*len,ty=yb-.06-r()*.06,px2=-Math.sin(ang)*w,pz2=Math.cos(ang)*w;
+     for(const q of[[cx-px2,yb,cz-pz2],[cx+px2,yb,cz+pz2],[tx,ty,tz]])mv(q[0],q[1],q[2],0,1,0,lc[0],lc[1],lc[2],ph);}}}}
+ const stone=(sx,sz,w,h,d,c)=>{const cc=hex(c),X=[sx-w/2,sx+w/2],Z=[sz-d/2,sz+d/2],Y=[0,h],F=[[0,0,0,1,0,0,[0,1,0],[0,1,1]],];
+  const quad=(a,b,c2,d2,n)=>{for(const q of[a,b,c2,a,c2,d2])mv(q[0],q[1],q[2],n[0],n[1],n[2],cc[0]*(.9+r()*.1),cc[1],cc[2],0);};
+  quad([X[0],Y[1],Z[0]],[X[1],Y[1],Z[0]],[X[1],Y[1],Z[1]],[X[0],Y[1],Z[1]],[0,1,0]);
+  quad([X[0],0,Z[0]],[X[1],0,Z[0]],[X[1],Y[1],Z[0]],[X[0],Y[1],Z[0]],[0,0,-1]);quad([X[1],0,Z[1]],[X[0],0,Z[1]],[X[0],Y[1],Z[1]],[X[1],Y[1],Z[1]],[0,0,1]);
+  quad([X[0],0,Z[1]],[X[0],0,Z[0]],[X[0],Y[1],Z[0]],[X[0],Y[1],Z[1]],[-1,0,0]);quad([X[1],0,Z[0]],[X[1],0,Z[1]],[X[1],Y[1],Z[1]],[X[1],Y[1],Z[0]],[1,0,0]);};
+ stone(19.7,19.1,.34,.07,.26,'#6d7075');stone(20.3,18.8,.22,.05,.2,'#5a5e62');stone(20.1,19.5,.18,.04,.16,'#7a7d80');}
+const MESHN=MESHV.length/10,MESHVBO=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,MESHVBO);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(MESHV),gl.STATIC_DRAW);
+// のれん: 点とバネの布。上端を留め、風でゆれ、人が近づくと押しのけられる
+const CLOTHS=[];
+function mkCurtain(x0,z0,x1,z1,top,bot,c1,c2,seed){const NX=8,NY=14,p=[],q=[];const cv2=mkC(128,256),x=cv2.getContext('2d');x.fillStyle=c1;x.fillRect(0,0,128,256);x.fillStyle=c2;for(let j=0;j<8;j++)for(let i=0;i<5;i++){x.beginPath();x.arc(i*28+(j%2?14:0),j*34+12,8,0,TAU);x.fill();}
+ x.fillStyle='#0003';x.fillRect(0,0,128,8);
+ for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const u=i/NX,v=j/NY,X=x0+(x1-x0)*u,Z=z0+(z1-z0)*u,Y=top-(top-bot)*v;p.push([X,Y,Z]);q.push([X,Y,Z]);}
+ const tex=mkTex(cv2),buf=gl.createBuffer(),rest=[Math.hypot(x1-x0,z1-z0)/NX,(top-bot)/NY];
+ CLOTHS.push({NX,NY,p,q,rest,tex,buf,seed,tex0:tex});}
+mkCurtain(21.2,2.02,21.2,2.98,.97,.1,'#1f3f6e','#e8e0c8',1);mkCurtain(21.2,3.02,21.2,3.98,.97,.1,'#8a3a28','#e6c27a',2);
+let clothT=0;
+function stepCloth(now){const dt=Math.min(.033,Math.max(0,(now-clothT)/1000));clothT=now;if(dt<=0)return;const t=now/1000;
+ for(const c of CLOTHS){const{NX,NY,p,q,rest}=c;
+  for(let j=1;j<=NY;j++)for(let i=0;i<=NX;i++){const k=j*(NX+1)+i,a=p[k],b=q[k];const vx=(a[0]-b[0])*.97,vy=(a[1]-b[1])*.97,vz=(a[2]-b[2])*.97;b[0]=a[0];b[1]=a[1];b[2]=a[2];
+   const wind=(Math.sin(t*.8+a[2]*3+c.seed)*.5+.5)*.22+Math.sin(t*2.3+a[1]*6)*.05,w=wind*(j/NY);
+   a[0]+=vx+(w+.02)*dt*dt*40;a[1]+=vy-1.1*dt*dt;a[2]+=vz+Math.sin(t*1.7+i)*.01*dt*dt*40;
+   const dx=a[0]-px,dz=a[2]-py,d=Math.hypot(dx,dz);if(d<.34&&d>1e-4&&a[1]<1.0){const push=(.34-d)*.7;a[0]+=dx/d*push;a[2]+=dz/d*push;}}
+  for(let it=0;it<4;it++){
+   for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const k=j*(NX+1)+i;
+    for(const[di,dj,rl]of[[1,0,rest[0]],[0,1,rest[1]]]){const ii=i+di,jj=j+dj;if(ii>NX||jj>NY)continue;const A=p[k],B=p[jj*(NX+1)+ii],dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],d=Math.hypot(dx,dy,dz)||1e-6,df=(d-rl)/d*.5;
+     const pa=j===0,pb=jj===0;if(!pa){A[0]+=dx*df*(pb?2:1);A[1]+=dy*df*(pb?2:1);A[2]+=dz*df*(pb?2:1);}if(!pb){B[0]-=dx*df*(pa?2:1);B[1]-=dy*df*(pa?2:1);B[2]-=dz*df*(pa?2:1);}}}}}}
+function drawCloths(vp,eye,now){stepCloth(now);useP(P_CLOTH);gl.uniformMatrix4fv(P_CLOTH.u('uVP'),false,vp);fogU(P_CLOTH,now/1000,eye);gl.uniform1i(P_CLOTH.u('uZ'),3);gl.uniform1i(P_CLOTH.u('uTex'),0);gl.activeTexture(gl.TEXTURE0);
+ for(const c of CLOTHS){const{NX,NY,p}=c,arr=[];for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const idx=[[i,j],[i+1,j],[i+1,j+1],[i,j],[i+1,j+1],[i,j+1]];for(const[a,b]of idx){const v=p[b*(NX+1)+a];arr.push(v[0],v[1],v[2],a/NX,b/NY);}}
+  gl.bindBuffer(gl.ARRAY_BUFFER,c.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.DYNAMIC_DRAW);attr(P_CLOTH,'aPos',3,5,0);attr(P_CLOTH,'aUv',2,5,3);gl.bindTexture(gl.TEXTURE_2D,c.tex);gl.drawArrays(gl.TRIANGLES,0,arr.length/5);}}
+function drawMesh(vp,eye,now){useP(P_MESH);gl.uniformMatrix4fv(P_MESH.u('uVP'),false,vp);fogU(P_MESH,now/1000,eye);gl.uniform1i(P_MESH.u('uZ'),7);gl.bindBuffer(gl.ARRAY_BUFFER,MESHVBO);
+ attr(P_MESH,'aPos',3,10,0);attr(P_MESH,'aN',3,10,3);attr(P_MESH,'aCol',3,10,6);attr(P_MESH,'aPh',1,10,9);gl.drawArrays(gl.TRIANGLES,0,MESHN);}
+
 /* ---------- 世界(壁の面・床)を GPU の頂点にする。マップが変わらない限り 1 回だけ ---------- */
-const bucket=new Map(),obucket=new Map(); // タイル(絵) → 頂点の並び / 重ねる面(人影の輪郭)
+const bucket=new Map(),obucket=new Map(),gbucket=new Map(); // タイル(絵) → 頂点の並び / 重ねる面(人影の輪郭)
 function addQuad(tile,ax,az,bx,bz,y0,y1,zn,niche,shade,tgt){
  let b=(tgt||bucket).get(tile);if(!b)(tgt||bucket).set(tile,b={v:[]});
  const V=(x,y,z,u,v)=>b.v.push(x,y,z,u,v,zn,niche,shade);
@@ -266,12 +328,12 @@ function addQuad(tile,ax,az,bx,bz,y0,y1,zn,niche,shade,tgt){
 for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(!g[y][x])continue;
  for(const[f,dx,dy]of DIRS){if(!open(x+dx,y+dy))continue;
   const tl=getTile(x,y,f),nx=dx,nz=dy,Rx=nz,Rz=-nx,cx=x+.5+nx*.5,cz=y+.5+nz*.5,zn=ZI[ZG[y+dy][x+dx]];
-  addQuad(tl,cx-Rx*.5,cz-Rz*.5,cx+Rx*.5,cz+Rz*.5,0,tl.h*WH,zn,tl.niche?1:0,(f==='N'||f==='S')?.1:0);
+  addQuad(tl,cx-Rx*.5,cz-Rz*.5,cx+Rx*.5,cz+Rz*.5,0,tl.h*WH,zn,tl.niche?1:0,(f==='N'||f==='S')?.1:0,tl.glass?gbucket:undefined);
   if(tl===figTile)addQuad(rimTile,cx-Rx*.5,cz-Rz*.5,cx+Rx*.5,cz+Rz*.5,0,WH,zn,1,0,obucket);}}
 for(const c of cloths)addQuad(c,c.ax,c.ay,c.bx,c.by,.04*WH,.96*WH,ZI.D,1,0); // 衣桁(両面)
 const pack=m=>{const bufs=[];let all=[];for(const[tl,b]of m){bufs.push({tile:tl,first:all.length/8,count:b.v.length/8});all=all.concat(b.v);}
  const vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(all),gl.STATIC_DRAW);return{bufs,vbo};};
-const WALLS=pack(bucket),OVL=pack(obucket);
+const WALLS=pack(bucket),OVL=pack(obucket),GLS=pack(gbucket);
 const FLOORVBO=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,FLOORVBO);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,0,MW,0,0,MW,0,MH,0,0,0,MW,0,MH,0,0,MH]),gl.STATIC_DRAW);
 const SKYVBO=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,SKYVBO);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
 const ZONETEX=gl.createTexture();{const d=new Uint8Array(MW*MH);for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)d[y*MW+x]=ZI[ZG[y][x]]*30;
@@ -294,12 +356,18 @@ function drawWorld(now,vp,eye,cam,zn){
  useP(P_WALL);gl.uniformMatrix4fv(P_WALL.u('uVP'),false,vp);fogU(P_WALL,now,eye);gl.uniform1i(P_WALL.u('uTex'),0);gl.activeTexture(gl.TEXTURE0);
  gl.bindBuffer(gl.ARRAY_BUFFER,WALLS.vbo);attr(P_WALL,'aPos',3,8,0);attr(P_WALL,'aUv',2,8,3);attr(P_WALL,'aEx',3,8,5);
  gl.uniform1f(P_WALL.u('uAlpha'),1);for(const b of WALLS.bufs){gl.bindTexture(gl.TEXTURE_2D,texOf(b.tile));gl.drawArrays(gl.TRIANGLES,b.first,b.count);}
+ drawMesh(vp,eye,now);drawCloths(vp,eye,now);
+ useP(P_WALL);gl.uniformMatrix4fv(P_WALL.u('uVP'),false,vp);fogU(P_WALL,now,eye);gl.uniform1i(P_WALL.u('uTex'),0);gl.activeTexture(gl.TEXTURE0);
  const fa=figAlpha(now);
  if(fa>.01){ // 人影の輪郭(近づくと、うっすら光る)
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-1);gl.depthMask(false);
   gl.bindBuffer(gl.ARRAY_BUFFER,OVL.vbo);attr(P_WALL,'aPos',3,8,0);attr(P_WALL,'aUv',2,8,3);attr(P_WALL,'aEx',3,8,5);gl.uniform1f(P_WALL.u('uAlpha'),fa);
   for(const b of OVL.bufs){gl.bindTexture(gl.TEXTURE_2D,texOf(b.tile));gl.drawArrays(gl.TRIANGLES,b.first,b.count);}
-  gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthMask(true);gl.disable(gl.BLEND);}}
+  gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthMask(true);gl.disable(gl.BLEND);}
+ // 格子窓(透ける面)は、最後に重ねる
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindBuffer(gl.ARRAY_BUFFER,GLS.vbo);attr(P_WALL,'aPos',3,8,0);attr(P_WALL,'aUv',2,8,3);attr(P_WALL,'aEx',3,8,5);gl.uniform1f(P_WALL.u('uAlpha'),1);
+ for(const b of GLS.bufs){gl.bindTexture(gl.TEXTURE_2D,texOf(b.tile));gl.drawArrays(gl.TRIANGLES,b.first,b.count);}
+ gl.depthMask(true);gl.disable(gl.BLEND);}
 
 /* ================= 【汎用】足音のみ(環境音は鳴らさない。音はユーザーが録ったものだけを使う。この展覧会は録音なし) ================= */
 const AU={on:true,A:null};
@@ -327,14 +395,14 @@ let px=2.6,py=21.9,pa=0;const keys={};
 let cur='',cardT=0,center=null,stepAcc=0;
 const ZT={
  F:['通り庭 — はじめに','この間取りは、解説板と写真から組んだ創作です。実際の平面図ではありません。'],
- R:['坪庭をめぐる回廊','中の塊が坪庭(絵は創作)。ぐるりと一周できる。'],
+ R:['坪庭をめぐる回廊','格子窓の向こうが坪庭(竹と石は創作)。ぐるりと一周できる。'],
  A:['衝立の廊下','段違いの衝立に、作品が背面から光る窓のようにはまる。'],
  B:['座敷 — 障子の間','畳と障子。衝立が二つ、互い違いに立つ。'],
  C:['牡丹の間','壁一面が、布の柄。'],
  D:['一如 — More Than Half','着物をまとった三点と、衣桁。着物の説明札は、手前の壁にある。'],
  E:['床の間 — 青海波','行き止まりの、小さな展示。']};
 const CAP={F:'会場の記録写真は土壁の小さな額に。解説板は、Enter で拡大すると、読み取った文を読めます。',R:'外周は障子。中の塊の面は、庭の光。',A:'作品の窓は、壁の色の中で発光する。',B:'座敷の障子に、作品が一枚ずつ。',C:'板の文章と、ことわざを映す二つの画面。',D:'二枚の着物(衣桁)は両面から見られる。',E:'波の壁に、石の台の小さな物たち(作品名は確かめていません)。'};
-const stand=(x,y)=>{const r=.22;for(const[a,b]of[[-r,-r],[r,-r],[-r,r],[r,r]]){const cx=Math.floor(x+a),cy=Math.floor(y+b);if(cx<0||cy<0||cx>=MW||cy>=MH||g[cy][cx])return false;}
+const stand=(x,y)=>{if(inGarden(Math.floor(x),Math.floor(y)))return false;const r=.22;for(const[a,b]of[[-r,-r],[r,-r],[-r,r],[r,r]]){const cx=Math.floor(x+a),cy=Math.floor(y+b);if(cx<0||cy<0||cx>=MW||cy>=MH||g[cy][cx])return false;}
  for(const c of cloths)if(Math.hypot(x-c.cx,y-c.cy)<.55)return false;return true;};
 const BR=.22,wallAt=(cx,cy)=>cx<0||cy<0||cx>=MW||cy>=MH||g[cy][cx];
 function slide(){for(let k=0;k<3;k++){const bx=Math.floor(px),by=Math.floor(py);
@@ -389,7 +457,7 @@ for(const[k,tl]of faceTile){if(!tl.src||tl.src.startsWith('hidden'))continue;con
 for(const c of cloths){const sx=c.cx-c.nx*1.3,sy=c.cy-c.ny*1.3;if(stand(sx,sy))spots.push({x:sx,y:sy,a:Math.atan2(c.ny,c.nx),src:c.src,tile:c,wx:c.cx,wy:c.cy,zn:'D'});}
 const ZC={F:'#cdb48a',R:'#e8c98a',A:'#d2b0ea',B:'#d8e0a0',C:'#f0a8b8',D:'#ffffff',E:'#8fc0e0'};
 const miniBase=mkC(MWPX,MHPX);{const m=miniBase.getContext('2d');m.fillStyle='#0009';m.fillRect(0,0,MWPX,MHPX);
- for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(!g[y][x]){m.fillStyle={F:'#6c5a40',R:'#5a4030',A:'#4a3a5a',B:'#6a6a48',C:'#6a3a40',D:'#4a3a5a',E:'#344452'}[ZG[y][x]];m.fillRect(x*MS,y*MS,MS,MS);}}
+ for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(!g[y][x]){m.fillStyle={G:'#2f4a2c',F:'#6c5a40',R:'#5a4030',A:'#4a3a5a',B:'#6a6a48',C:'#6a3a40',D:'#4a3a5a',E:'#344452'}[ZG[y][x]];m.fillRect(x*MS,y*MS,MS,MS);}}
 function drawMini(z){const m=el('mini').getContext('2d');m.clearRect(0,0,MWPX,MHPX);m.drawImage(miniBase,0,0);
  for(const s of spots){m.fillStyle=ZC[s.zn];m.beginPath();m.arc(s.wx*MS,s.wy*MS,s===hov?4.5:2.4,0,TAU);m.fill();}
  if(Q.hint>=3&&!figFound){m.strokeStyle='#ffe9a8aa';m.lineWidth=1.5;m.beginPath();m.arc(FIGC.x*MS,2.5*MS,9,0,TAU);m.stroke();}
