@@ -1,0 +1,267 @@
+# 「それを生きる 川内倫子、野田幸江」の迷宮を作る。赤い迷宮(Linder)の WebGL 土台を写し、【この展覧会】の節と床・天井・台まわりを置き換える。
+# 異変は 1 つだけ(台の上に、時間をかけて伸びる芽。見つけたら論考につなぐ)。アルゴリズムの異変(anomaly.js)は載せない。
+import json, pathlib, re, sys
+from PIL import Image, ImageOps
+
+ALB = pathlib.Path('D:/Constellation_Album/2026')
+SRC = ALB / '04-23_Linder Sterling' / '迷宮.html'
+DST = ALB / 'それを生きる 川内倫子、野田幸江'
+if not (DST / '情報.json').exists():
+    sys.exit('情報.json がありません')
+
+# 縮小版(1200px)
+(DST / '縮小').mkdir(exist_ok=True)
+for f in sorted(DST.glob('IMG_*.jpg')):
+    out = DST / '縮小' / f.name
+    if not out.exists():
+        with Image.open(f) as im:
+            im = ImageOps.exif_transpose(im).convert('RGB')
+            im.thumbnail((1200, 1200))
+            im.save(out, quality=82)
+
+def P(n): return f'縮小/IMG_{n}.jpg'
+BOARDS = ['9272', '9273', '9274', '9275']
+HALL_N = ['9276', '9277', '9278', '9280', '9281', '9282', '9283']      # 北の壁(西から東へ)
+HALL_S = ['9284', '9285', '9286', '9287', '9299']                      # 南の壁
+HALL_W = ['9305']
+ALCOVE = ['9288', '9290', '9296', '9297', '9300', '9308']               # 奥の部屋
+PSEG = ['9292', '9293', '9294', '9298', '9301', '9302', '9303', '9309']  # 台の上(西から東へ、撮った並び)
+photos = HALL_N + HALL_S + HALL_W + ALCOVE
+D = {'items': [{'img': P(n), 'zone': 'A'} for n in photos]}
+T = {}
+for n in BOARDS:
+    t = (DST / '読み取り' / f'IMG_{n}.txt').read_text(encoding='utf-8').strip()
+    T[P(n)] = t
+SEQ = [{'src': P(n), 'kind': 'board', 't': ''} for n in BOARDS] + [{'src': P(n), 'kind': 'photo', 't': ''} for n in photos]
+js = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
+
+src = SRC.read_text(encoding='utf-8')
+lines = src.split('\n')
+
+def set_line(start, new):
+    global lines
+    idx = [i for i, l in enumerate(lines) if l.startswith(start)]
+    assert len(idx) == 1, (start, len(idx))
+    lines[idx[0]] = new
+
+set_line('const D=', 'const D=' + js(D) + ';')
+set_line('const T=', 'const T=' + js(T) + ';')
+set_line('const SEQ=', 'const SEQ=' + js(SEQ) + ';')
+out = '\n'.join(lines)
+
+def rep(old, new, count=1):
+    global out
+    n = out.count(old)
+    if n != count:
+        print('PATCH FAIL', n, repr(old[:90])); sys.exit(1)
+    out = out.replace(old, new)
+
+def cut(a, b, new):
+    global out
+    i, j = out.index(a), out.index(b)
+    assert i < j
+    out = out[:i] + new + out[j:]
+
+SECTION = r'''/* ================= 【この展覧会】白い大広間と、長い白い台 ================= */
+const P=n=>'縮小/IMG_'+n+'.jpg';
+const IM={};
+await Promise.all(SEQ.map(async s=>{IM[s.src]=await loadImg(s.src);}));
+const MW=30,MH=16;
+const g=Array.from({length:MH},()=>Array(MW).fill(1));
+const zoneOf=Array.from({length:MH},()=>Array(MW).fill(''));
+const carve=(z,a,b,c,d)=>{for(let y=b;y<=d;y++)for(let x=a;x<=c;x++){g[y][x]=0;zoneOf[y][x]=z;}};
+carve('A',2,4,23,10);        // 大広間(スレートの床・白い壁)
+carve('F',10,11,13,14);      // 入口の小廊下(解説板)
+carve('B',24,7,24,7);carve('B',25,5,28,9); // 奥の部屋(映像と壁の作品)
+const ZG=Array.from({length:MH},(_,y)=>Array.from({length:MW},(_,x)=>zoneOf[y][x]));
+{const q=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(ZG[y][x])q.push([x,y]);
+ while(q.length){const[x,y]=q.shift();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<MW&&Y<MH&&!ZG[Y][X]){ZG[Y][X]=ZG[y][x];q.push([X,Y]);}}}}
+const LAMP={x:-99,y:-99};
+const PL={x0:5,x1:20.5,y0:6.9,y1:8.1,h:.36};          // 長い白い台(ウレタン)
+const SP={x:11.9,y:7.5};                                // 台の上の砂の四角(ここに芽が出る)
+const PSEG=PSEGLIST;
+const nameOf=s=>decodeURIComponent((s||'').split('/').pop());
+
+/* ---------- タイル ---------- */
+function wallBase(x,z){x.fillStyle={A:'#f1f0eb',B:'#e6e3ee',F:'#eceae2'}[z]||'#f1f0eb';x.fillRect(0,0,256,256);
+ x.fillStyle='#00000012';x.fillRect(0,236,256,20);x.fillStyle='#ffffff55';x.fillRect(0,0,256,3);}
+function framed(x,aspect,draw,mat){let pw=.66,ph=pw/aspect;if(ph>.62){ph=.62;pw=ph*aspect;}
+ const w=pw*256,h=ph*256,a=128-w/2,b=256*.46-h/2;
+ x.shadowColor='#0003';x.shadowBlur=9*S;x.shadowOffsetY=3*S;x.fillStyle=mat||'#fbfaf6';x.fillRect(a-5,b-5,w+10,h+10);x.shadowColor='transparent';draw(a,b,w,h);}
+function photoTile(src,h,z,tight){
+ const c=mkC(TS,TS),x=c.getContext('2d');x.scale(S,S);x.imageSmoothingQuality='high';wallBase(x,z||'A');
+ const im=IM[src];if(im)framed(x,im.width/im.height,(a,b,w,hh)=>x.drawImage(im,a,b,w,hh),tight?'#f1f0eb':null);
+ return{c,h:1,src,kind:'photo'};}
+function boardTile(src){
+ const c=mkC(TS,TS),x=c.getContext('2d');x.scale(S,S);wallBase(x,'F');
+ framed(x,.86,(a,b,w,hh)=>{x.fillStyle='#fffefa';x.fillRect(a,b,w,hh);x.strokeStyle='#777';x.lineWidth=1;x.strokeRect(a+.5,b+.5,w-1,hh-1);
+  const tx=(T[src]||'').trim(),ls=tx.split('\n').filter(Boolean),F='"Yu Gothic","Hiragino Sans",sans-serif';
+  x.fillStyle='#1c1c1c';x.textBaseline='top';let y=b+8;const L=a+8,W=w-16;
+  x.font='bold 11px '+F;const head=ls[0]&&ls[0].length<=40?ls.shift():'';
+  if(head){for(const t of wrap(x,head,W)){x.fillText(t,L,y);y+=14;}y+=4;}
+  x.font='8px '+F;let more=false;
+  outer:for(const para of ls){for(const t of wrap(x,para,W)){if(y+10>b+hh-12){more=true;break outer;}x.fillText(t,L,y);y+=10;}y+=2;}
+  if(more){x.fillStyle='#888';x.font='7px '+F;x.fillText('…(Enter で全文)',L,b+hh-10);}});
+ return{c,h:1,src,kind:'board'};}
+function wrap(x,s,w){const o=[];let l='';for(const ch of s){if(x.measureText(l+ch).width>w){o.push(l);l=ch;}else l+=ch;}if(l)o.push(l);return o;}
+const plainTile=z=>{const c=mkC(TS,TS),x=c.getContext('2d');x.scale(S,S);wallBase(x,z);return{c,h:1};};
+const PLAIN={A:plainTile('A'),B:plainTile('B'),F:plainTile('F')};
+
+/* ---------- 壁の面ごとの割り当て(手で決めた配置。作品は壁に静かに掛ける) ---------- */
+const DIRS=[['N',0,-1],['S',0,1],['W',-1,0],['E',1,0]];
+const open=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH&&!g[y][x];
+const faceTile=new Map(),nicheCell=new Map(),cloths=[];
+const key=(x,y,f)=>x+','+y+','+f;
+const hang=(x,y,f,n,z,tight)=>faceTile.set(key(x,y,f),photoTile(P(n),1,z,tight));
+[4,7,10,13,16,19,22].forEach((x,i)=>hang(x,3,'S',HALLN[i],'A'));
+[4,7,17,20,23].forEach((x,i)=>hang(x,11,'N',HALLS[i],'A'));
+hang(1,7,'E',HALLW[0],'A');
+faceTile.set(key(9,12,'E'),boardTile(P(BOARDS[0])));faceTile.set(key(9,13,'E'),boardTile(P(BOARDS[1])));
+faceTile.set(key(14,12,'W'),boardTile(P(BOARDS[2])));faceTile.set(key(14,13,'W'),boardTile(P(BOARDS[3])));
+hang(25,4,'S',ALC[0],'B',true);hang(27,4,'S',ALC[1],'B',true);hang(29,6,'W',ALC[2],'B',true);hang(29,8,'W',ALC[3],'B',true);
+hang(26,10,'N',ALC[4],'B');hang(28,10,'N',ALC[5],'B',true);
+function getTile(mx,my,f){
+ const t=faceTile.get(key(mx,my,f));if(t)return t;
+ const d=DIRS.find(o=>o[0]===f);return PLAIN[ZG[my+d[2]][mx+d[1]]]||PLAIN.A;}
+
+'''
+SECTION = (SECTION.replace('PSEGLIST', js([P(n) for n in PSEG]))
+           .replace('HALLN', js([n for n in HALL_N])).replace('HALLS', js(HALL_S)).replace('HALLW', js(HALL_W))
+           .replace('ALC[', 'ALCV[').replace('BOARDS[', 'BOARDV['))
+SECTION = SECTION.replace("const PSEG=", f"const BOARDV={js(BOARDS)},ALCV={js(ALCOVE)};\nconst PSEG=")
+cut('/* ================= 【この展覧会】', '/* ================= 【汎用】WebGL2(GPU)の描画', SECTION)
+
+# 霧・床・空・天井
+set_line_re = lambda start, new: None
+out_lines = out.split('\n')
+def set_out(start, new):
+    global out_lines
+    idx = [i for i, l in enumerate(out_lines) if l.startswith(start)]
+    assert len(idx) == 1, (start, len(idx))
+    out_lines[idx[0]] = new
+set_out('const FOGC=', "const FOGC=[[236,236,232],[52,50,72],[236,236,232],[236,236,232],[226,226,220]].flatMap(a=>a.map(v=>v/255)),FOGD=[26,10,26,26,18];")
+set_out('const vec3 TOP[5]', "const vec3 TOP[5]=vec3[5](vec3(240.,240.,236.),vec3(60.,58.,84.),vec3(240.,240.,236.),vec3(240.,240.,236.),vec3(230.,230.,224.));")
+set_out('const vec3 HOR[5]', "const vec3 HOR[5]=vec3[5](vec3(240.,240.,236.),vec3(60.,58.,84.),vec3(240.,240.,236.),vec3(240.,240.,236.),vec3(230.,230.,224.));")
+idx = [i for i, l in enumerate(out_lines) if l.startswith('H3+`in vec3 vW;uniform sampler2D uZone;`+FOGU+`out vec4 o;void main(){float zv=')]
+assert len(idx) == 1
+out_lines[idx[0]] = "H3+`in vec3 vW;uniform sampler2D uZone;`+FOGU+`out vec4 o;void main(){float d=distance(uEye,vW);vec3 c=mix(vec3(244.,244.,240.),vec3(70.,68.,92.),step(24.5,vW.x)*step(4.,vW.z)*step(vW.z,10.))/255.;o=vec4(mix(c,uFogC[0],min(.92,d/16.)),1.);}`);"
+out = '\n'.join(out_lines)
+
+FLOOR = r'''const P_FLOOR=prog(H3+`in vec3 aPos;uniform mat4 uVP;out vec3 vW;void main(){vW=aPos;gl_Position=uVP*vec4(aPos,1.);}`,
+H3+`in vec3 vW;uniform sampler2D uZone;`+FOGU+`out vec4 o;
+float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
+float ln(float v,float th){float w=max(fwidth(v),1e-4);return 1.-smoothstep(th,th+w,fract(v));}
+void main(){float fx=vW.x,fy=vW.z;float zv=texture(uZone,vec2(fx/MWF,fy/MHF)).r*255.;int zi=int(zv/40.+.5);
+ vec2 q=vec2(fx,fy)*1.6;float k=h1(floor(q.x)+floor(q.y)*37.);
+ vec3 col=mix(vec3(34.,42.,58.),vec3(54.,64.,86.),k); // 青みのスレート
+ col=mix(col,vec3(18.,22.,30.),max(ln(q.x,.045),ln(q.y,.045))*.85);
+ col+=vec3(10.,12.,16.)*h1(floor(q.x*5.)+floor(q.y*5.)*13.);
+ if(zi==1)col*=.7; if(zi==4)col=mix(col,vec3(70.,72.,80.),.25);
+ col/=255.;float d=distance(uEye,vW);o=vec4(mix(col,uFogC[zi],min(.9,d/uFogD[zi])),1.);}`);
+'''.replace('MWF', '30.').replace('MHF', '16.')
+out = '\n'.join(out_lines)
+cut('const P_FLOOR=prog(', 'const P_SKY=prog(', FLOOR)
+
+# 芽を描く(透明つきの板)
+rep("const P_QUAD=prog(", r'''const P_BILL=prog(H3+`in vec3 aPos;in vec2 aUv;uniform mat4 uVP;out vec2 vUv;void main(){vUv=aUv;gl_Position=uVP*vec4(aPos,1.);}`,
+H3+`in vec2 vUv;uniform sampler2D uTex;out vec4 o;void main(){vec4 c=texture(uTex,vUv);if(c.a<.35)discard;o=vec4(c.rgb,1.);}`);
+const P_QUAD=prog(''')
+
+PLINTH = r'''/* ================= 長い白い台と、台の上(野田幸江の什器のかたち) ================= */
+const topC=mkC(2064,160),topT=gl.createTexture();
+{const x=topC.getContext('2d'),r=rng(9272);x.fillStyle='#f6f4ec';x.fillRect(0,0,2064,160);
+ for(let i=0;i<500;i++){x.fillStyle=r()<.5?'#00000008':'#ffffff30';x.fillRect(r()*2064,r()*160,1+r()*3,1+r()*2);}
+ const stone=(u,v,rx,ry,c)=>{x.fillStyle=c;x.beginPath();x.ellipse(u,v,rx,ry,r()*3,0,TAU);x.fill();x.fillStyle='#00000018';x.beginPath();x.ellipse(u+3,v+4,rx,ry*.8,0,0,TAU);x.fill();x.fillStyle=c;x.beginPath();x.ellipse(u,v,rx,ry,r()*3,0,TAU);x.fill();};
+ const sand=(u,v,w,h)=>{x.fillStyle='#c9ab74';x.fillRect(u-w/2,v-h/2,w,h);for(let i=0;i<260;i++){x.fillStyle=r()<.5?'#e4cd9a':'#a98c58';x.fillRect(u-w/2+r()*w,v-h/2+r()*h,1+r()*2,1+r()*2);}};
+ for(let k=0;k<46;k++){const u=70+r()*1920,v=22+r()*116;if(Math.abs(u-919)<110)continue;
+  const t=r();if(t<.3)stone(u,v,7+r()*16,5+r()*10,['#9a9484','#b8aa8e','#7d7668','#c9bda4'][Math.floor(r()*4)]);
+  else if(t<.5)sand(u,v,40+r()*60,30+r()*40);else if(t<.7){x.fillStyle='#d8873a';x.fillRect(u,v,6+r()*8,3+r()*4);}
+  else if(t<.85){x.fillStyle='#ece9df';x.fillRect(u,v,16+r()*12,14+r()*10);x.strokeStyle='#0002';x.strokeRect(u,v,16,14);}
+  else{x.strokeStyle='#8a8f8a';x.lineWidth=3;x.beginPath();x.arc(u,v,10+r()*8,0,TAU);x.stroke();}}
+ sand(919,80,124,112);x.fillStyle='#8c6f43';x.fillRect(905,60,20,2);x.fillRect(905,68,28,2);x.fillRect(905,76,16,2); // 文字のような押し跡
+ gl.bindTexture(gl.TEXTURE_2D,topT);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,topC);gl.generateMipmap(gl.TEXTURE_2D);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,8);}
+
+/* ---------- 時間をかけて、台の上で伸びるもの(滞在の秒数を、訪問をまたいで貯める) ---------- */
+const GKEY='kawauchi-grown',FKEY='kawauchi-found';
+let grown=+(localStorage.getItem(GKEY)||0),found=!!localStorage.getItem(FKEY),lastSave=0,quiet=0,whispered=false;
+const stageOf=()=>Math.max(0,Math.min(1,(grown-40)/480));
+function drawPlant(c,w,h,s,paper){const x=c.getContext('2d');x.clearRect(0,0,w,h);if(paper){x.fillStyle='#f5efe0';x.fillRect(0,0,w,h);}
+ const u=h/256,bx=w/2,by=h-6*u,top=by-(10+210*s)*u;x.lineCap='round';
+ if(s<.02)return;
+ x.strokeStyle='#5b9a4a';x.lineWidth=Math.max(2,(2+3*s)*u);x.beginPath();x.moveTo(bx,by);x.quadraticCurveTo(bx+10*u*s,(by+top)/2,bx+6*u*s,top);x.stroke();
+ const leaf=(y,dir,len)=>{x.fillStyle='#7bb85d';x.beginPath();x.moveTo(bx+3*u*s,y);x.quadraticCurveTo(bx+dir*len*.6,y-len*.5,bx+dir*len,y-len*.15);x.quadraticCurveTo(bx+dir*len*.5,y+len*.1,bx+3*u*s,y);x.fill();};
+ if(s>.2)leaf(by-(40+60*s)*u,-1,(14+34*s)*u);if(s>.32)leaf(by-(70+90*s)*u,1,(16+36*s)*u);
+ const tx=bx+6*u*s;
+ if(s>.62&&s<.86){x.fillStyle='#d9e8c2';x.beginPath();x.ellipse(tx,top-6*u,4*u+6*u*(s-.62),9*u+16*u*(s-.62),0,0,TAU);x.fill();}
+ if(s>=.86){const k=Math.min(1,(s-.86)/.14);x.save();x.translate(tx,top-8*u);for(let i=0;i<6;i++){x.rotate(TAU/6);x.fillStyle=i%2?'#f6e6ea':'#fbf1f3';x.beginPath();x.ellipse(0,-14*u*k-4*u,5*u*k,15*u*k,0,0,TAU);x.fill();x.fillStyle='#e8a9b9';x.fillRect(-1*u,-28*u*k-2*u,2*u,5*u*k);}
+  x.restore();x.fillStyle='#d9a441';x.beginPath();x.arc(tx,top-8*u,2.5*u,0,TAU);x.fill();}}
+const plantC=mkC(128,256),plantT=gl.createTexture();let plantQ=-1;
+gl.bindTexture(gl.TEXTURE_2D,plantT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+
+function drawPlinth(now,vp,eye){
+ const dt=Math.min(.1,(now-(drawPlinth.t||now))/1000);drawPlinth.t=now;
+ if(!document.hidden&&!el('lb').classList.contains('on')){grown+=dt;if(now-lastSave>5000){lastSave=now;try{localStorage.setItem(GKEY,String(Math.floor(grown)));}catch(e){}}}
+ const s=stageOf(),q=Math.floor(s*64);
+ if(q!==plantQ&&s>0){plantQ=q;drawPlant(plantC,128,256,q/64,false);gl.bindTexture(gl.TEXTURE_2D,plantT);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,plantC);}
+ gl.enable(gl.DEPTH_TEST);useP(P_QUAD);gl.bindBuffer(gl.ARRAY_BUFFER,QVBO);attr(P_QUAD,'aPos',3,5,0);attr(P_QUAD,'aUv',2,5,3);gl.uniformMatrix4fv(P_QUAD.u('uVP'),false,vp);
+ const V=(x,y,z,u,v)=>[x,y,z,u,v],wq=(ax,az,bx,bz,y0,y1)=>[...V(ax,y1,az,0,0),...V(bx,y1,bz,1,0),...V(bx,y0,bz,1,1),...V(ax,y1,az,0,0),...V(bx,y0,bz,1,1),...V(ax,y0,az,0,1)];
+ const draw=(arr,mode,r,g2,b)=>{gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.DYNAMIC_DRAW);gl.uniform1f(P_QUAD.u('uMode'),mode);if(!mode)gl.uniform3f(P_QUAD.u('uCol'),r,g2,b);gl.drawArrays(gl.TRIANGLES,0,arr.length/5);};
+ const{x0,x1,y0,y1,h}=PL;
+ draw(wq(x0,y0,x1,y0,0,h),0,.91,.9,.87);draw(wq(x1,y1,x0,y1,0,h),0,.86,.85,.81);draw(wq(x0,y1,x0,y0,0,h),0,.88,.87,.83);draw(wq(x1,y0,x1,y1,0,h),0,.88,.87,.83);
+ for(const u of[.18,.44,.72]){const nx=x0+(x1-x0)*u;draw(wq(nx,y0-.004,nx+.55,y0-.004,.0,.1),0,.16,.14,.12);draw(wq(nx+.05,y0-.006,nx+.5,y0-.006,.0,.035),0,.72,.6,.4);}
+ for(const u of[.3,.6]){const nx=x0+(x1-x0)*u;draw(wq(nx+.5,y1+.004,nx,y1+.004,.0,.1),0,.16,.14,.12);}
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,topT);gl.uniform1i(P_QUAD.u('uTex'),0);
+ draw([...V(x0,h,y0,0,0),...V(x1,h,y0,1,0),...V(x1,h,y1,1,1),...V(x0,h,y0,0,0),...V(x1,h,y1,1,1),...V(x0,h,y1,0,1)],1);
+ if(s>0){const vx=px-SP.x,vz=py-SP.y,d=Math.hypot(vx,vz)||.01,ux=vx/d,uz=vz/d,Rx=uz,Rz=-ux,W=.07,H=.3;
+  useP(P_BILL);gl.bindBuffer(gl.ARRAY_BUFFER,QVBO);attr(P_BILL,'aPos',3,5,0);attr(P_BILL,'aUv',2,5,3);gl.uniformMatrix4fv(P_BILL.u('uVP'),false,vp);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,plantT);gl.uniform1i(P_BILL.u('uTex'),0);
+  const P1=(w,y,u,v)=>[SP.x+Rx*w+ux*.01,h+y,SP.y+Rz*w+uz*.01,u,v];
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([...P1(-W,H,0,0),...P1(W,H,1,0),...P1(W,0,1,1),...P1(-W,H,0,0),...P1(W,0,1,1),...P1(-W,0,0,1)]),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,6);}
+ // ささやき(一度だけ): 台の近くで、芽がある程度育ったあとに
+ if(!found&&!whispered&&s>.3&&Math.hypot(px-(PL.x0+PL.x1)/2,py-7.5)<8){quiet+=dt;if(quiet>14){whispered=true;const w=el('whisper');w.textContent='台の上は、撮った写真の並びと、同じだろうか。台の前でEnter。';w.style.opacity=1;setTimeout(()=>w.style.opacity=0,7000);}}}
+function sproutLook(){
+ const s=stageOf();if(s<.1)return false;const dx=SP.x-px,dy=SP.y-py,d=Math.hypot(dx,dy);if(d>3.4)return false;
+ let da=Math.atan2(dy,dx)-pa;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>(d<1.6?.34:.2))return false;
+ const c=mkC(512,768);drawPlant(c,512,768,s,true);
+ const lb=el('lb');lb.querySelector('img').src=c.toDataURL('image/png');lb.classList.add('txt');
+ lb.querySelector('.tx').innerHTML='<small>台の上に、一本</small>撮った写真には、なかったもの。\n\n誰も置かなかった芽が、台の砂の上で伸びている。気づくためには、台をよく見る必要があった。\n\n野田幸江の作品は、人工物のウレタンの什器に、土や植物を置く。解説板は、そこに「人間の働きかけと、それを超えて生じるものとが共にある姿」を見る。ここで伸びたのは、その「超えて生じるもの」の側にいる。\n\n川内倫子の《4%》が向き合うのは、私たちが認識できる世界のごく一部と、その外にある世界。二つは「ひとつにはならないが、ともに存在している」(解説板)。見えないまま伸びていたものを、あなたは見た。\n\n(論考 §3・§4 と結びつく読み)';
+ lb.querySelector('p').textContent='クリックで閉じる';lb.classList.add('on');
+ if(!found){found=true;try{localStorage.setItem(FKEY,String(Date.now()));}catch(e){}}return true;}
+
+'''
+cut('/* ================= 中庭のブラウン管', '/* ================= 歩く・描く', PLINTH)
+rep("drawCrt(now,vp,eye);}", "drawPlinth(now,vp,eye);}")
+rep("humUpdate();requestAnimationFrame(loop);", "requestAnimationFrame(loop);")
+rep("el('beams').style.opacity=z==='D'?1:0;", "")
+rep("if(Math.hypot(x-CRT.x,y-CRT.y)<.6)return false;return true;};",
+    "if(x>PL.x0-.3&&x<PL.x1+.3&&y>PL.y0-.3&&y<PL.y1+.3)return false;return true;};")
+rep("{const dx=px-CRT.x,dy=py-CRT.y,d=Math.hypot(dx,dy);if(d<.45&&d>1e-6){px=CRT.x+dx/d*.45;py=CRT.y+dy/d*.45;}}",
+    "{const cx=Math.max(PL.x0,Math.min(PL.x1,px)),cy=Math.max(PL.y0,Math.min(PL.y1,py)),dx=px-cx,dy=py-cy,d=Math.hypot(dx,dy);if(d<.4){if(d>1e-6){px=cx+dx/d*.4;py=cy+dy/d*.4;}else{py=py<(PL.y0+PL.y1)/2?PL.y0-.4:PL.y1+.4;}}}")
+out_lines = out.split('\n')
+idx = [i for i, l in enumerate(out_lines) if 'const vx=CRT.x-px' in l]
+assert len(idx) == 1
+out_lines[idx[0]] = (" {let tn=-1e9,tf=1e9;const o=[px,py],dv=[rx,ry],lo=[PL.x0,PL.y0],hi=[PL.x1,PL.y1];let hit=true;" 
+  "for(let k=0;k<2;k++){if(Math.abs(dv[k])<1e-9){if(o[k]<lo[k]||o[k]>hi[k])hit=false;}else{let a=(lo[k]-o[k])/dv[k],b=(hi[k]-o[k])/dv[k];if(a>b){const t=a;a=b;b=t;}tn=Math.max(tn,a);tf=Math.min(tf,b);}}"
+  "if(hit&&tn<=tf&&tn>.05&&tn<perp&&tn<3.4){const hx=px+rx*tn;res={src:PSEG[Math.max(0,Math.min(PSEG.length-1,Math.floor((hx-PL.x0)/(PL.x1-PL.x0)*PSEG.length)))],perp:tn};}}")
+out = '\n'.join(out_lines)
+rep("let px=1.5,py=1.5,pa=g[1][2]?Math.PI/2:0;", "let px=11.5,py=13.5,pa=-Math.PI/2;")
+cut('const ZT={', 'const stand=', r'''const ZT={
+ F:['入口 — 解説板','会場に掲げられていた文章を、機械で読み取って掲げている。'],
+ A:['大広間 — 長い白い台','台のまわりを歩く。壁には川内倫子の写真。台の上は、野田幸江の作品のかたち。'],
+ B:['奥の部屋','映像と、壁に付けられた作品。']};
+const CAP={F:'解説板は、読み取り(誤りを含む)。Enter で全文。',A:'壁の写真の前でEnter。台の前でEnterすると、その場所の実際の写真が出る。',B:'暗めの部屋。'};
+''')
+rep("const MS=13,spots=[];", "const MS=8,spots=[];")
+rep("const ZC={A:'#e6c766',B:'#e6c766',C:'#e6c766',D:'#ffffff',F:'#e6c766'};", "const ZC={A:'#7a9fd8',B:'#b48ad8',C:'#7a9fd8',D:'#7a9fd8',F:'#7ad8b4'};")
+rep("{A:'#7a3a30',B:'#7a3a30',C:'#7a3a30',D:'#cfc6a8',F:'#7a3a30'}", "{A:'#3a4558',B:'#34304a',C:'#3a4558',D:'#3a4558',F:'#4a5060'}")
+rep("m.fillStyle='#bfe6ff';m.fillRect(CRT.x*MS-3,CRT.y*MS-2,6,4);m.fillStyle='#ff6b57';", "m.fillStyle='#ece9df';m.fillRect(PL.x0*MS,PL.y0*MS,(PL.x1-PL.x0)*MS,(PL.y1-PL.y0)*MS);m.fillStyle='#ff6b57';")
+rep("function look(){if(el('lb').classList.contains('on')){el('lb').classList.remove('on');return;}",
+    "function look(){if(el('lb').classList.contains('on')){el('lb').classList.remove('on');return;}\n if(sproutLook())return;")
+rep('<div id="beams"><i></i><i></i><i></i></div>', '<div class="hud" id="whisper" style="left:50%;bottom:64px;transform:translateX(-50%);font-size:13px;color:#e8e4d4;background:#0007;padding:6px 14px;border-radius:5px;opacity:0;transition:opacity 1.6s;max-width:88vw;text-align:center"></div>')
+rep("<title>迷宮(赤) — Linder: Goddess of the Mind</title>", "<title>迷宮 — それを生きる 川内倫子、野田幸江</title>")
+out = re.sub(r'(<div class="hud" id="top"><a href="[^"]*">← 地図</a><b>)[^<]*(</b>)', r'\1それを生きる — 川内倫子、野田幸江\2', out, count=1)
+rep('<script src="%E7%95%B0%E5%A4%89%E3%81%AE%E7%B4%A0.js"></script><script src="../../ghost/anomaly.js"></script>\n', '')
+(DST / '迷宮.html').write_text(out, encoding='utf-8')
+print(len(out), 'bytes')

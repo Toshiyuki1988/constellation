@@ -235,7 +235,7 @@ for folder, info in infos:
 (year / '幽霊.js').write_text('window.GHOST_DATA=' + js(lines) + ';\n', encoding='utf-8')
 # 展示の幽霊(総合的な異変): 迷宮ごとに、入力の偶然の一致から異変を生む。中身は表示しない(作者にも予測できないため)
 for folder, info in infos:
-    if info['form'] != '迷宮':
+    if info['form'] != '迷宮' or info.get('anomaly') == 'custom':  # custom: 異変をページに直接設計した展覧会
         continue
     D = read_const(folder / info['page'])[2]
     pf = [(unquote(i['img']), pathlib.Path(unquote(i['img'])).name) for i in D['items'] if i.get('img')]
