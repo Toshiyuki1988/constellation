@@ -2,6 +2,8 @@
 # 各展覧会フォルダの 情報.json が元。写真と、手で直す 記録.md は変えない(記録.md は無い時だけ作る)
 # 使い方: python make.py [年のフォルダ]
 import json, math, pathlib, re, shutil, subprocess, sys
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import anomaly_gen
 from urllib.parse import quote, unquote
 from PIL import Image, ImageOps, ImageStat
 
@@ -213,7 +215,7 @@ page = sub(page, " const link=(s,u)=>", " for(const [t,h] of D.album[name]||[])a
 # 幽霊: 部品をアルバムに置き、台詞をまとめ、各ページに住まわせる
 gdir = year.parent / 'ghost'
 gdir.mkdir(exist_ok=True)
-for name in ('ghost.js', 'server.mjs'):
+for name in ('ghost.js', 'server.mjs', 'anomaly.js'):
     shutil.copy2(here / 'ghost' / name, gdir / name)
 if not (gdir / '論考の書き方.md').exists():  # 手で直した内容は残す
     shutil.copy2(here / 'ghost' / '論考の書き方.md', gdir)
@@ -231,10 +233,28 @@ for folder, info in infos:
     first = min((s for s in shots if s), default='')  # いちばん早い写真の撮影日時
     lines.append({'first': first, 'id': folder.name, 'title': info['title'], 'venue': info['venue'], 'date': info['date'], 'page': info['page'], 'photos': photos, **said})
 (year / '幽霊.js').write_text('window.GHOST_DATA=' + js(lines) + ';\n', encoding='utf-8')
+# 展示の幽霊(総合的な異変): 迷宮ごとに、入力の偶然の一致から異変を生む。中身は表示しない(作者にも予測できないため)
+for folder, info in infos:
+    if info['form'] != '迷宮':
+        continue
+    D = read_const(folder / info['page'])[2]
+    pf = [(unquote(i['img']), pathlib.Path(unquote(i['img'])).name) for i in D['items'] if i.get('img')]
+    boards = [p.stem + '.jpg' for p in (folder / '読み取り').glob('*.txt')]
+    seeds = [f for f in (folder / '縮小').glob('*.jpg')]
+    seed = anomaly_gen.build(folder, info, pf, boards, seeds)
+    it = folder / '解釈.json'
+    interp = json.loads(it.read_text(encoding='utf-8')) if it.exists() else {}
+    (folder / '異変の素.js').write_text('window.ANOM_SEED=' + js(seed) + ';window.ANOM_INTERP=' + js(interp) + ';\n', encoding='utf-8')
+    print('異変', folder.name[:16], seed['stat'], '件数', len(seed['events']), '解釈済み', sum(1 for e in seed['events'] if e['id'] in interp))
 for path, up in [(year / '地図.html', '')] + [(f / i['page'], '../') for f, i in infos]:
     text = path.read_text(encoding='utf-8')
     if 'ghost.js' not in text:
         tags = f'<script src="{up}%E5%B9%BD%E9%9C%8A.js"></script><script src="{up}../ghost/ghost.js"></script>\n'
+        cut = text.rfind('</body>')
+        path.write_text(text + tags if cut < 0 else text[:cut] + tags + text[cut:], encoding='utf-8')
+    text = path.read_text(encoding='utf-8')
+    if up and (path.parent / '異変の素.js').exists() and 'ghost/anomaly.js"' not in text:
+        tags = '<script src="%E7%95%B0%E5%A4%89%E3%81%AE%E7%B4%A0.js"></script><script src="../../ghost/anomaly.js"></script>\n'
         cut = text.rfind('</body>')
         path.write_text(text + tags if cut < 0 else text[:cut] + tags + text[cut:], encoding='utf-8')
 backup = here.resolve() / 'backup.py'

@@ -131,6 +131,18 @@ const server = http.createServer((req, res) => {
   if (![`127.0.0.1:${PORT}`, `localhost:${PORT}`].includes(req.headers.host)) { res.writeHead(403); return res.end(); }
   const url = new URL(req.url, 'http://x');
   if (req.method === 'POST' && url.pathname === '/chat') return chat(req, res);
+  if (req.method === 'POST' && url.pathname === '/anomaly-log') {  // 異変の記録(あとで観察する)。展覧会フォルダに追記するだけ
+    let body = '';
+    req.on('data', (d) => { if (body.length < 8000) body += d; });
+    req.on('end', () => {
+      try {
+        const rec = JSON.parse(body), target = exhibitions().find((e) => e.id === rec.exh);
+        if (target) fs.appendFileSync(path.join(target.dir, '異変ログ.jsonl'), JSON.stringify(rec) + '\n');
+      } catch (e) { /* 記録できなくても続ける */ }
+      res.writeHead(204); res.end();
+    });
+    return;
+  }
   if (url.pathname === '/essay-status') return reply(res)(200, job);
   if (url.pathname === '/essay') {
     const target = exhibitions().find((e) => e.id === url.searchParams.get('id'));

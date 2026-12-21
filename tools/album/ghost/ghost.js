@@ -54,6 +54,7 @@
   talk.id = 'gtalk';
   talk.innerHTML = '<div class="pick"></div><div class="log"></div><div><input placeholder="話しかける" maxlength="300"><button class="say">送る</button><button class="bye">✕</button></div>';
   document.body.append(talk);
+  window.GHOST_BUSY = () => talk.classList.contains('open') || !!document.getElementById('gpen');  // 異変の調整層が参照する
   const pick = talk.querySelector('.pick'), log = talk.querySelector('.log'), input = talk.querySelector('input');
   for (const type of ['keydown', 'keyup', 'wheel', 'pointerdown']) talk.addEventListener(type, (e) => e.stopPropagation());
 
