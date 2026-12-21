@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.GHOST_PORT || 8790);
-const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png'};
+const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav'};
 
 function findClaude() {
   const npm = execSync('npm root -g', {encoding: 'utf8'}).trim();
@@ -157,7 +157,14 @@ const server = http.createServer((req, res) => {
   const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
   const type = TYPES[path.extname(file).toLowerCase()];
   if (!file.startsWith(root + path.sep) || !type || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, {'content-type': type, 'cache-control': 'no-cache'});
+  const size = fs.statSync(file).size, m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (m && type.startsWith('audio/')) {  // 音声は、頭出し・ループのために Range に応える
+    const a = m[1] === '' ? Math.max(0, size - Number(m[2])) : Number(m[1]), b = m[1] !== '' && m[2] !== '' ? Math.min(Number(m[2]), size - 1) : size - 1;
+    if (a > b || a >= size) { res.writeHead(416, {'content-range': `bytes */${size}`}); return res.end(); }
+    res.writeHead(206, {'content-type': type, 'content-range': `bytes ${a}-${b}/${size}`, 'accept-ranges': 'bytes', 'content-length': b - a + 1, 'cache-control': 'no-cache'});
+    return fs.createReadStream(file, {start: a, end: b}).pipe(res);
+  }
+  res.writeHead(200, {'content-type': type, 'cache-control': 'no-cache', ...(type.startsWith('audio/') ? {'accept-ranges': 'bytes', 'content-length': size} : {})});
   fs.createReadStream(file).pipe(res);
 });
 // すでに起きている時は、地図を開くだけにする
