@@ -37,6 +37,8 @@ for n in L['boards'] + [L['screen']]:
 js = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
 
 html = (pathlib.Path(__file__).parent / 'thandiwe.html').read_text(encoding='utf-8')
+parts = (pathlib.Path(__file__).parent / 'parts3d.js').read_text(encoding='utf-8')
+html = html.replace('__PARTS3D__', parts)
 for k, v in {'__D__': js(D), '__T__': js(T), '__L__': js(L)}.items():
     assert k in html, k
     html = html.replace(k, v)
