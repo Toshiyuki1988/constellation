@@ -169,13 +169,24 @@ H3+`in vec2 vUv;uniform sampler2D uTex;out vec4 o;void main(){vec4 c=texture(uTe
 const P_QUAD=prog(''')
 
 PLINTH = r'''/* ================= 長い白い台と、台の上(野田幸江の什器のかたち) ================= */
+// 台の上の物 1 つずつに、その物がよく写っている実際の写真を割り当てる(タップ・Enter で出る)
+const PYC0=320/(PL.y1-PL.y0);
+const DAIOBJ=[
+ {k:'mound',x:7,vy:150,w:.45,photo:'9293',label:'砂の山'},{k:'dish',x:5.9,vy:120,w:.2,photo:'9307',label:'ガラスの皿'},
+ {k:'disc',x:8.6,vy:95,w:.17,photo:'9301',label:'丸い小片'},{k:'cube',x:9.3,vy:215,w:.09,photo:'9301',label:'白い小片'},
+ {k:'patch',x:13.6,vy:205,w:.2,photo:'9308',label:'茶色の粉の四角'},{k:'chip',x:12.9,vy:250,w:.07,photo:'9301',label:'橙の小片'},
+ {k:'seeds',x:15.4,vy:150,w:.45,photo:'9293',label:'白い針のような列'},{k:'cubes6',x:17.8,vy:120,w:.2,photo:'9293',label:'白い立方体'},
+ {k:'block',x:19.2,vy:200,w:.17,photo:'9301',label:'黒い塊と、錆びた跡'},{k:'sandsq',x:SP.x,vy:160,w:.36,photo:'9301',label:'砂の四角と、並んだ種'},
+ {k:'boulder',x:16.5,y:7.6,w:.36,up:1,photo:'9304',label:'大きな岩'},{k:'foil',x:6.4,y:7.7,w:.28,up:1,photo:'9293',label:'銀色の玉'},
+ {k:'wool',x:14.2,y:7.65,w:.14,up:1,photo:'9301',label:'綿の玉'},{k:'stone1',x:9.8,y:7.3,w:.13,up:1,photo:'9301',label:'灰色の石'},
+ {k:'sponge',x:18.6,y:7.35,w:.2,up:1,photo:'9304',label:'スポンジの塊'},{k:'wool',x:7.9,y:7.7,w:.13,up:1,photo:'9292',label:'綿の玉'}];
+for(const o of DAIOBJ){if(o.y===undefined)o.y=PL.y0+o.vy/PYC0;}
 const topC=mkC(4096,320),topT=gl.createTexture();
 {const x=topC.getContext('2d'),r=rng(9272);x.fillStyle='#f3eedb';x.fillRect(0,0,4096,320);
  for(let i=0;i<3200;i++){x.fillStyle=r()<.5?'#0000000a':'#ffffff38';x.fillRect(r()*4096,r()*320,1+r()*4,1+r()*3);} // ウレタンの孔
  const PXC=4096/(PL.x1-PL.x0),PYC=320/(PL.y1-PL.y0);
  const flat=(k,wx,vy,wc)=>{const im=IM['台/'+k+'.png'];if(!im)return;const w=wc*PXC,h=wc*im.height/im.width*1.3*PYC,u=(wx-PL.x0)*PXC;x.drawImage(im,u-w/2,vy-h/2,w,h);}; // 斜めの写真で縮んだ縦を戻して貼る
- flat('mound',7,150,.45);flat('dish',5.9,120,.2);flat('disc',8.6,95,.17);flat('cube',9.3,215,.09);flat('patch',13.6,205,.2);flat('chip',12.9,250,.07);
- flat('seeds',15.4,150,.45);flat('cubes6',17.8,120,.2);flat('block',19.2,200,.17);flat('sandsq',SP.x,160,.36);
+ for(const o of DAIOBJ)if(!o.up)flat(o.k,o.x,o.vy,o.w);
  gl.bindTexture(gl.TEXTURE_2D,topT);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,topC);gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,8);}
@@ -194,7 +205,7 @@ function drawPlant(c,w,h,s,paper){const x=c.getContext('2d');x.clearRect(0,0,w,h
  if(s>.62&&s<.86){x.fillStyle='#d9e8c2';x.beginPath();x.ellipse(tx,top-6*u,4*u+6*u*(s-.62),9*u+16*u*(s-.62),0,0,TAU);x.fill();}
  if(s>=.86){const k=Math.min(1,(s-.86)/.14);x.save();x.translate(tx,top-8*u);for(let i=0;i<6;i++){x.rotate(TAU/6);x.fillStyle=i%2?'#f6e6ea':'#fbf1f3';x.beginPath();x.ellipse(0,-14*u*k-4*u,5*u*k,15*u*k,0,0,TAU);x.fill();x.fillStyle='#e8a9b9';x.fillRect(-1*u,-28*u*k-2*u,2*u,5*u*k);}
   x.restore();x.fillStyle='#d9a441';x.beginPath();x.arc(tx,top-8*u,2.5*u,0,TAU);x.fill();}}
-const UPR=[['boulder',16.5,7.6,.36],['foil',6.4,7.7,.28],['wool',14.2,7.65,.14],['stone1',9.8,7.3,.13],['sponge',18.6,7.35,.2],['wool',7.9,7.7,.13]].map(([k,x,y,w])=>({k,x,y,w,t:IM['台/'+k+'.png']?mkTex(IM['台/'+k+'.png']):null,ar:IM['台/'+k+'.png']?IM['台/'+k+'.png'].height/IM['台/'+k+'.png'].width:1}));
+const UPR=DAIOBJ.filter(o=>o.up).map(o=>({k:o.k,x:o.x,y:o.y,w:o.w,t:IM['台/'+o.k+'.png']?mkTex(IM['台/'+o.k+'.png']):null,ar:IM['台/'+o.k+'.png']?IM['台/'+o.k+'.png'].height/IM['台/'+o.k+'.png'].width:1}));
 const plantC=mkC(128,256),plantT=gl.createTexture();let plantQ=-1;
 gl.bindTexture(gl.TEXTURE_2D,plantT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 
@@ -222,9 +233,21 @@ function drawPlinth(now,vp,eye){
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([...P1(-W,H,0,0),...P1(W,H,1,0),...P1(W,0,1,1),...P1(-W,H,0,0),...P1(W,0,1,1),...P1(-W,0,0,1)]),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,6);}
  // ささやき(一度だけ): 台の近くで、芽がある程度育ったあとに
  if(!found&&!whispered&&s>.3&&Math.hypot(px-(PL.x0+PL.x1)/2,py-7.5)<8){quiet+=dt;if(quiet>14){whispered=true;const w=el('whisper');w.textContent='台の上は、撮った写真の並びと、同じだろうか。台の前でEnter。';w.style.opacity=1;setTimeout(()=>w.style.opacity=0,7000);}}}
-function sproutLook(){
- const s=stageOf();if(s<.1)return false;const dx=SP.x-px,dy=SP.y-py,d=Math.hypot(dx,dy);if(d>3.4)return false;
- let da=Math.atan2(dy,dx)-pa;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>(d<1.6?.34:.2))return false;
+function pickDai(sx,sy){ // タップした画面の位置に、いちばん近い台の上の物(芽を含む)
+ const m=MAZE.vpm;if(!m)return null;const W=innerWidth,H=innerHeight,wl=castCenter();let best=null,bd=1e9;
+ const cand=DAIOBJ.map(o=>({o,x:o.x,y:o.y,h:PL.h+(o.up?o.w*.5:.01)}));
+ if(stageOf()>=.1)cand.push({o:{sprout:true},x:SP.x,y:SP.y,h:PL.h+.1});
+ for(const c of cand){const X=c.x,Y=c.h,Z=c.y,cw=m[3]*X+m[7]*Y+m[11]*Z+m[15];if(cw<.05)continue;
+  const nx=(m[0]*X+m[4]*Y+m[8]*Z+m[12])/cw,ny=(m[1]*X+m[5]*Y+m[9]*Z+m[13])/cw,qx=(nx*.5+.5)*W,qy=(1-(ny*.5+.5))*H;
+  const wd=Math.hypot(c.x-px,c.y-py);if(wd>9||(wl&&wl.perp<wd-.2))continue;
+  const d=Math.hypot(qx-sx,qy-sy);if(d<bd){bd=d;best=c;}}
+ return best&&bd<110?best.o:null;}
+function showDai(o){
+ const lb=el('lb');lb.querySelector('img').src=P(o.photo).replace('縮小/','');lb.classList.remove('txt');lb.querySelector('.tx').innerHTML='';
+ lb.querySelector('p').textContent=o.label+'(実際の写真。クリックで閉じる)';lb.classList.add('on');}
+function sproutLook(force){
+ const s=stageOf();if(s<.1)return false;const dx=SP.x-px,dy=SP.y-py,d=Math.hypot(dx,dy);if(d>(force?9:3.4))return false;
+ if(!force){let da=Math.atan2(dy,dx)-pa;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>(d<1.6?.34:.2))return false;}
  const c=mkC(512,768);drawPlant(c,512,768,s,true);
  const lb=el('lb');lb.querySelector('img').src=c.toDataURL('image/png');lb.classList.add('txt');
  lb.querySelector('.tx').innerHTML='<small>台の上に、一本</small>撮った写真には、なかったもの。\n\n誰も置かなかった芽が、台の砂の上で伸びている。気づくためには、台をよく見る必要があった。\n\n野田幸江の作品は、人工物のウレタンの什器に、土や植物を置く。解説板は、そこに「人間の働きかけと、それを超えて生じるものとが共にある姿」を見る。ここで伸びたのは、その「超えて生じるもの」の側にいる。\n\n川内倫子の《4%》が向き合うのは、私たちが認識できる世界のごく一部と、その外にある世界。二つは「ひとつにはならないが、ともに存在している」(解説板)。見えないまま伸びていたものを、あなたは見た。\n\n(論考 §3・§4 と結びつく読み)';
@@ -246,6 +269,7 @@ assert len(idx) == 1
 out_lines[idx[0]] = (" {let tn=-1e9,tf=1e9;const o=[px,py],dv=[rx,ry],lo=[PL.x0,PL.y0],hi=[PL.x1,PL.y1];let hit=true;" 
   "for(let k=0;k<2;k++){if(Math.abs(dv[k])<1e-9){if(o[k]<lo[k]||o[k]>hi[k])hit=false;}else{let a=(lo[k]-o[k])/dv[k],b=(hi[k]-o[k])/dv[k];if(a>b){const t=a;a=b;b=t;}tn=Math.max(tn,a);tf=Math.min(tf,b);}}"
   "if(hit&&tn<=tf&&tn>.05&&tn<perp&&tn<3.4){const hx=px+rx*tn;res={src:PSEG[Math.max(0,Math.min(PSEG.length-1,Math.floor((hx-PL.x0)/(PL.x1-PL.x0)*PSEG.length)))],perp:tn};}}")
+out_lines[idx[0]] = ' '  # 台の写真は、物ごとに pickDai で選ぶ(区間ごとではない)
 out = '\n'.join(out_lines)
 rep("let px=1.5,py=1.5,pa=g[1][2]?Math.PI/2:0;", "let px=11.5,py=13.5,pa=-Math.PI/2;")
 cut('const ZT={', 'const stand=', r'''const ZT={
@@ -259,7 +283,9 @@ rep("const ZC={A:'#e6c766',B:'#e6c766',C:'#e6c766',D:'#ffffff',F:'#e6c766'};", "
 rep("{A:'#7a3a30',B:'#7a3a30',C:'#7a3a30',D:'#cfc6a8',F:'#7a3a30'}", "{A:'#3a4558',B:'#34304a',C:'#3a4558',D:'#3a4558',F:'#4a5060'}")
 rep("m.fillStyle='#bfe6ff';m.fillRect(CRT.x*MS-3,CRT.y*MS-2,6,4);m.fillStyle='#ff6b57';", "m.fillStyle='#ece9df';m.fillRect(PL.x0*MS,PL.y0*MS,(PL.x1-PL.x0)*MS,(PL.y1-PL.y0)*MS);m.fillStyle='#ff6b57';")
 rep("function look(){if(el('lb').classList.contains('on')){el('lb').classList.remove('on');return;}",
-    "function look(){if(el('lb').classList.contains('on')){el('lb').classList.remove('on');return;}\n if(sproutLook())return;")
+    "function look(sx,sy){if(el('lb').classList.contains('on')){el('lb').classList.remove('on');return;}\n {const o=pickDai(sx===undefined?innerWidth/2:sx,sy===undefined?innerHeight/2:sy);if(o){if(o.sprout){if(sproutLook(true))return;}else{showDai(o);return;}}}\n if(sproutLook())return;")
+rep("if(drag&&drag.moved<6&&performance.now()-drag.t<400)look();","if(drag&&drag.moved<6&&performance.now()-drag.t<400)look(e.clientX,e.clientY);")
+rep("cv.addEventListener('pointerup',()=>{","cv.addEventListener('pointerup',e=>{")
 rep('<div id="beams"><i></i><i></i><i></i></div>', '<div class="hud" id="whisper" style="left:50%;bottom:64px;transform:translateX(-50%);font-size:13px;color:#e8e4d4;background:#0007;padding:6px 14px;border-radius:5px;opacity:0;transition:opacity 1.6s;max-width:88vw;text-align:center"></div>')
 rep("<title>迷宮(赤) — Linder: Goddess of the Mind</title>", "<title>迷宮 — それを生きる 川内倫子、野田幸江</title>")
 out = re.sub(r'(<div class="hud" id="top"><a href="[^"]*">← 地図</a><b>)[^<]*(</b>)', r'\1それを生きる — 川内倫子、野田幸江\2', out, count=1)
