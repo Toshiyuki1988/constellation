@@ -158,6 +158,16 @@ infos.sort(key=lambda x: x[1]['date'])
 page, line, M = read_const(proto / 'kyoto-map' / 'mock' / 'map2026-ab.html')
 ky = 111000.0
 kx = ky * math.cos(math.radians(35.01))
+# 大阪の下絵を、京都の座標に重ねる(データは citymap.py で作った osaka.html。原点と経度の縮みを合わせる)
+osaka = proto / 'osaka-map' / 'osaka.html'
+if osaka.exists():
+    O = read_const(osaka)[2]
+    r = kx / (ky * math.cos(math.radians(34.69)))
+    move = lambda x, y: [round(x * r + (135.50 - 135.76) * kx), round(y + (35.01 - 34.69) * ky)]
+    for k, rings in O['shapes'].items():
+        M['shapes'].setdefault(k, []).extend([[move(*q) for q in ring] for ring in rings])
+    names = {p[3] for p in M['points']}
+    M['points'] += [move(p[0], p[1]) + p[2:6] for p in O['points'] if p[2] != 'list' and p[3] not in names]
 album, visits = {}, {}
 for folder, info in infos:
     name = info['venue']
@@ -166,6 +176,11 @@ for folder, info in infos:
     album.setdefault(name, []).append([f"{info['date']} {info['title']}", quote(f"{folder.name}/{info['page']}")])
     visits.setdefault(info['date'], []).append(name)
 M['album'] = album
+for _, info in infos:  # 大阪の記録のある会場は、京都の会場と同じ太字の印にする(名前がほかの印に埋もれないように)
+    if info.get('lat', 35) < 34.9:
+        for p in M['points']:
+            if p[3] == info['venue']:
+                p[2] = 'list'
 maze = next(((f, i) for f, i in infos if i['form'] == '迷宮'), None)
 # 会場ごとの札: いちばん新しい展覧会の写真(情報.json の cover があればそれ)
 M['thumbs'] = {}
@@ -183,7 +198,7 @@ page = page.replace(line, 'const D=' + js(M) + ';')
 page = re.sub(r'<link href="https://fonts\.googleapis\.com[^>]*>\n?', '', page)
 page = page.replace("'Fraunces',serif", "'Yu Mincho',serif")
 page = sub(page, '<title>ConstellationMap2026 モック</title>', '<title>ConstellationMap2026</title>')
-page = re.sub(r'<div class="toolbar">.*?</div>', '<div class="toolbar"><button id="star"><b>✦</b>星座</button></div>', page, flags=re.S)
+page = re.sub(r'<div class="toolbar">.*?</div>', '<div class="toolbar"><button id="star"><b>✦</b>星座</button><button id="hub"><b>◎</b>大阪へ</button><button id="home"><b>◎</b>京都へ</button></div>', page, flags=re.S)
 # 迷宮だけの札をやめて、記録のある会場すべてに写真の札を出す
 page = sub(page, "if(D.door&&on.kg){const [x,y]=at(D.door);boxes.push([x+26,y-88,x+92,y-16]);}",
     """const cards=Object.keys(D.album).map(n=>{const [x,y]=at(byName(n));return {n,x,y};});
@@ -211,6 +226,17 @@ page = page.replace('day=SAMPLE', f"day='{last}'")
 # 記録のある会場は、分類の表示が切れていても出し、開くと展覧会へ行けるようにする
 page = sub(page, "if(!on[kind]||today.has(name))continue;", "if((!on[kind]&&!D.album[name])||today.has(name))continue;")
 page = sub(page, " const link=(s,u)=>", " for(const [t,h] of D.album[name]||[])add('button','開く: '+t).onclick=()=>location.href=h;\n const link=(s,u)=>")
+# 大阪の拠点(国立国際美術館)と、京都の中心を行き来する。途中で少し引いて、移動した距離が見えるようにする
+page = sub(page, '</body>', '''<script>(function(){
+const at0={x:(W/2-V.x)/V.k,y:(H/2-V.y)/V.k,k:V.k};let run=0;
+function fly(x,y,k){const s={x:(W/2-V.x)/V.k,y:(H/2-V.y)/V.k,k:V.k},id=++run,t0=performance.now(),far=Math.min(1.8,Math.hypot(x-s.x,y-s.y)/15000);
+ (function step(now){if(id!==run)return;const u=Math.min(1,Math.max(0,(now-t0)/1400)),e=(1-Math.cos(Math.PI*u))/2;
+  const z=Math.exp(Math.log(s.k)*(1-e)+Math.log(k)*e-Math.sin(Math.PI*e)*far);V={k:z,x:W/2-(s.x+(x-s.x)*e)*z,y:H/2-(s.y+(y-s.y)*e)*z};draw();if(u<1)requestAnimationFrame(step);})(t0);}
+addEventListener('pointerdown',e=>{if(e.target.tagName==='CANVAS')run++;},true);
+document.getElementById('hub').onclick=()=>{const p=byName('国立国際美術館');if(p)fly(p[0],p[1],.14);};
+document.getElementById('home').onclick=()=>fly(at0.x,at0.y,at0.k);
+})();</script>
+</body>''')
 (year / '地図.html').write_text(page, encoding='utf-8')
 # 幽霊: 部品をアルバムに置き、台詞をまとめ、各ページに住まわせる
 gdir = year.parent / 'ghost'
