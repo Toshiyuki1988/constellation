@@ -14,6 +14,8 @@ const root=document.createElement('div');root.id='quest';root.innerHTML='<div cl
 const wh=document.createElement('div');wh.id='qwhisper';document.body.appendChild(wh);
 const $=id=>document.getElementById(id);
 let step=0,seen=[],said={},lastSay=0,sayN=0,lastAct=performance.now(),beacon=true,wT=0,s1src=null,anomSeen=0,remN=0;
+let waitT=0,noneN=0; // 3段目で、何も起きない間の合図用(段に入った時刻/最後に何かが起きた時刻、出したヒントの数)
+const NONE=CFG.none||['まだ何も起きてないみたい。異変は、この1点の前とは限らないよ。止まって、ほかの壁もゆっくり見てみて。','起きる前に、ちいさな音やひとことがあることも。耳をすませて、画面のすみまで見てみて。','終わったあとかもしれないよ。ひとつ終わると、また次が来る。あわてないで。'];
 const whisper=(t,ms)=>{wh.textContent=t;wh.style.opacity=1;clearTimeout(wT);wT=setTimeout(()=>{wh.style.opacity=0;},ms||7000);};
 function say(key,t,force){const n=performance.now();if(said[key])return;if(!force){if(n-lastSay<22000||sayN>=12)return;}lastSay=n;sayN++;said[key]=1;whisper(t);}
 const isBoard=f=>CFG.boards.includes(f);
@@ -37,7 +39,7 @@ function ping(){const A=AU.A;if(!A||!AU.on||!beacon||step>=3||document.hidden||$
  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol*(CFG.beacon==='soil'?.8:1),t0+(CFG.beacon==='pulse'?.25:.03));g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
  if(pn){pn.pan.value=Math.sin(rel);g.connect(pn);pn.connect(AU.master);}else g.connect(AU.master);src.start(t0);src.stop(t0+dur+.1);}
 setInterval(ping,CFG.beacon==='pulse'?3400:2600);
-function advance(to,key,txt,n){step=to;chime(n);ui();say(key,txt,true);}
+function advance(to,key,txt,n){step=to;if(to===2){waitT=performance.now();noneN=0;}chime(n);ui();say(key,txt,true);}
 function onClosed(info){lastAct=performance.now();if(step>=3)return;const f=info.file;if(f&&!seen.includes(f))seen.push(f);
  if(step===0){const ok=CFG.s1.kind==='dai'?info.dai:(f&&!isBoard(f));if(ok){s1src=f;advance(1,'s1',CFG.say[0],2);}return;}
  if(step===1&&f&&f===CFG.s2.board){advance(2,'s2',CFG.say[1],3);if(CFG.s3.kind==='anomaly'&&anomSeen>0)done();return;}}
@@ -48,10 +50,14 @@ new MutationObserver(()=>{const on=lb.classList.contains('on');
  if(on&&!open){const im=lb.querySelector('img'),m=(decodeURIComponent(im&&im.src||'').match(/(IMG_[^/]*?\.jpe?g)/i)||[])[1];open={file:m||null,dai:/実際の写真/.test((lb.querySelector('p')||{}).textContent||'')};}
  else if(!on&&open){const o=open;open=null;setTimeout(()=>onClosed(o),500);}}).observe(lb,{attributes:true,attributeFilter:['class']});
 // 異変の開始(ghost/anomaly.js から)と、手作りの異変の発見(川内展: found)
-window.ANOM_ON_START=a=>{if(a&&a.ev&&a.ev.carrier==='speak')return;anomSeen++;if(step===2&&CFG.s3.kind==='anomaly')setTimeout(done,6000);};
+window.ANOM_ON_START=a=>{waitT=performance.now();if(a&&a.ev&&a.ev.carrier==='speak')return;anomSeen++;if(step===2&&CFG.s3.kind==='anomaly')setTimeout(done,6000);};
 if(CFG.s3.kind==='flag')setInterval(()=>{try{if(step===2&&found)done();}catch(e){}},700);
 $('qgo').addEventListener('click',go);
 $('qsnd').addEventListener('click',()=>{beacon=!beacon;$('qsnd').textContent=beacon?'♪ しるべ: あり':'♪ しるべ: なし';});
 setInterval(()=>{if(step>=3||document.hidden||$('lb').classList.contains('on'))return;if(step===2&&CFG.s3.kind==='anomaly')return;if(performance.now()-lastAct<70000)return;remN++;say('rem'+remN,CFG.hint[step]+'(左上の枠の「'+CFG.go[step]+'」でも行けるよ)');},15000);
+// 3段目で、待っても何も起きない間: 幽霊が、段階的にヒントを出す(ヒント: 1回目は約50秒後、以降は約70秒おき。出し切ったら止める)
+setInterval(()=>{if(step!==2||document.hidden||$('lb').classList.contains('on')||noneN>=NONE.length)return;
+ if(performance.now()-waitT<(noneN?70000:50000))return;
+ say('none'+noneN,NONE[noneN],true);noneN++;waitT=performance.now();},4000);
 ui();
 })();
