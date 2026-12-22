@@ -344,5 +344,12 @@ function openZukan(){
 """
 rep("function look(sx,sy){", ZKJS.replace('__ZK__', json.dumps(ZKDATA, ensure_ascii=False, separators=(',', ':'))) + "\nfunction look(sx,sy){")
 rep("center=castCenter();if(!center||!center.src||center.perp>4)return;", "center=castCenter();if(!center||!center.src||center.perp>4)return;if(center.src==='図鑑.svg'){openZukan();return;}")
+# 図鑑.svg は、ページに埋め込む(サーバー ghost/server.mjs は .svg を配らないため、別ファイルとして読めない)
+import base64 as _b64
+_zk = DST / '図鑑.svg'
+ZKURL = 'data:image/svg+xml;base64,' + _b64.b64encode(_zk.read_bytes()).decode() if _zk.exists() else ''
+rep("const IM={};", "const ZKURL=" + json.dumps(ZKURL) + ";\nconst IM={};")
+rep("IM[s]=await loadImg(s);", "IM[s]=await loadImg(s==='図鑑.svg'?ZKURL:s);")
+rep('<div class="zm"><img src="図鑑.svg"></div>', '<div class="zm"><img src="\'+ZKURL+\'"></div>')
 (DST / '迷宮.html').write_text(out, encoding='utf-8')
 print(len(out), 'bytes')
