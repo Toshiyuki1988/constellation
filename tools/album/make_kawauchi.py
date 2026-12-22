@@ -79,7 +79,7 @@ const ZG=Array.from({length:MH},(_,y)=>Array.from({length:MW},(_,x)=>zoneOf[y][x
  while(q.length){const[x,y]=q.shift();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<MW&&Y<MH&&!ZG[Y][X]){ZG[Y][X]=ZG[y][x];q.push([X,Y]);}}}}
 const LAMP={x:-99,y:-99};
 const PL={x0:5,x1:20.5,y0:7.1,y1:7.9,h:.3};          // 長い白い台(ウレタン)
-const SP={x:7.13,y:7.62};                                // 台の上の砂の四角(ここに芽が出る)
+const SP={x:18.37,y:7.38};                                // 台の上の砂の四角(ここに芽が出る)
 const PSEG=PSEGLIST;
 const nameOf=s=>decodeURIComponent((s||'').split('/').pop());
 
@@ -190,6 +190,8 @@ const DAIOBJ=[
  {k:'stone1',x:6.12,y:7.62,w:0.13,up:1,photo:'9301',label:'灰色の綿の玉',no:['32']},
  {k:'sponge',x:19.19,y:7.49,w:0.2,up:1,photo:'9304',label:'灰色の四角い塊',no:['12']}];
 for(const o of DAIOBJ){if(o.y===undefined)o.y=PL.y0+o.vy/PYC0;}
+// 図録は、入口と逆側(北側)から見た向きで描かれている。入口(南)から見る台は、図を180度回した向きになる
+for(const o of DAIOBJ){if(o.k!=='sandsq')o.x=PL.x0+PL.x1-o.x;o.y=PL.y0+PL.y1-o.y;if(o.vy!==undefined)o.vy=PYC0*(PL.y1-PL.y0)-o.vy;}
 const topC=mkC(4096,320),topT=gl.createTexture();
 {const x=topC.getContext('2d'),r=rng(9272);x.fillStyle='#f3eedb';x.fillRect(0,0,4096,320);
  for(let i=0;i<3200;i++){x.fillStyle=r()<.5?'#0000000a':'#ffffff38';x.fillRect(r()*4096,r()*320,1+r()*4,1+r()*3);} // ウレタンの孔
@@ -346,7 +348,7 @@ function openZukan(){
      <div style="flex:1"><h3>${it.k}　${it.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</h3>野田幸江 / 「それを生きる」の台の上の作品。<br><small style="color:#aaa">${o?'左は、会場の写真から切り抜いた、実際の作品(図録の位置と、台の写真の見た目からの推測)。':'左は、図録の図の切り抜き。この作品は、会場の写真のどこに写っているか、まだ決められていません。'}</small>
      ${o?`<br><button class="zb">台の前へ行く</button>`:''}</div>
      ${o?`<div class="zr"><img src="IMG_${o.photo}.jpg"><small>切り抜いた元の写真(IMG_${o.photo})</small></div>`:''}`;
-    const gb=zd.querySelector('.zb');if(gb)gb.onclick=()=>{close();let gx=5+(it.px-68)/1020*15.5,gy=8.7;if(!stand(gx,gy)){gy=9.2;}px=gx;py=gy;pa=-Math.PI/2;pitch=-.5;recenter=false;};};
+    const gb=zd.querySelector('.zb');if(gb)gb.onclick=()=>{close();let gx=25.5-(5+(it.px-68)/1020*15.5),gy=8.7;if(!stand(gx,gy)){gy=9.2;}px=gx;py=gy;pa=-Math.PI/2;pitch=-.5;recenter=false;};};
    zm.appendChild(b);}
  }
  z.classList.add('on');}
