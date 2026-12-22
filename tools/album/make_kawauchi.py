@@ -333,9 +333,10 @@ function openZukan(){
    b.style.cssText=`left:${(it.cx-ZK.r)/ZK.W*100}%;top:${(it.cy-ZK.r)/ZK.H*100}%;width:${2*ZK.r/ZK.W*100}%;height:${2*ZK.r/ZK.H*100}%`;b.title=it.k+' '+it.t;
    b.onclick=()=>{zm.querySelectorAll('button.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
     const s=2.5,o=DAIOBJ.find(o=>(o.no||[]).includes(it.k));
-    zd.innerHTML=`<div class="zc" style="background-image:url(IMG_9274.jpg);background-size:${1200*s}px auto;background-position:${-(it.px-40)*s}px ${-(it.py-40)*s}px"></div>
-     <div style="flex:1"><h3>${it.k}　${it.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</h3>野田幸江 / 「それを生きる」の台の上の作品。<br><small style="color:#aaa">左は、図録の図の切り抜き(拡大)。</small>
-     ${o?`<br><button class="zb">台の前へ行く</button>`:'<br><small style="color:#aaa">この作品の、台の上の実際の写真は、まだ対応していません。</small>'}</div>
+    const real=o?`<div class="zc" style="width:240px;height:240px;background:#e9e4d3 url(台/${o.k}.png) center/contain no-repeat"></div>`:`<div class="zc" style="background-image:url(IMG_9274.jpg);background-size:${1200*s}px auto;background-position:${-(it.px-40)*s}px ${-(it.py-40)*s}px"></div>`;
+    zd.innerHTML=`${real}
+     <div style="flex:1"><h3>${it.k}　${it.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</h3>野田幸江 / 「それを生きる」の台の上の作品。<br><small style="color:#aaa">${o?'左は、会場の写真から切り抜いた、実際の作品(対応は見た目からの推測)。':'左は、図録の図の切り抜き。この作品の、会場の写真の切り抜きは、まだ対応していません。'}</small>
+     ${o?`<br><button class="zb">台の前へ行く</button>`:''}</div>
      ${o?`<div class="zr"><img src="${P(o.photo).replace('縮小/','')}"><small>台の上の実際の写真(${o.label})</small></div>`:''}`;
     const gb=zd.querySelector('.zb');if(gb)gb.onclick=()=>{close();let gx=o.x,gy=8.7;if(!stand(gx,gy)){gy=9.2;}px=gx;py=gy;pa=-Math.PI/2;pitch=-.5;recenter=false;};};
    zm.appendChild(b);}
