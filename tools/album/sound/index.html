@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>マップ部屋の合図音(合成・round1)</title><style>
+body{margin:0;padding:24px;background:#1b1a18;color:#eee6d8;font:15px/1.7 "Yu Gothic UI",sans-serif}
+main{max-width:900px;margin:0 auto}h1{font-size:20px}h2{font-size:15px;margin:22px 0 8px}p{margin:4px 0;color:#bdb4a4}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+button{font:inherit;color:inherit;background:#2c2a26;border:1px solid #4a463f;border-radius:8px;padding:10px;cursor:pointer;width:100%}
+button.playing{background:#e8b45a;color:#1b1a18}button.pick{padding:3px;margin-top:4px;font-size:13px}
+button.pick.on{background:#5fa88a;color:#10130f}
+textarea,input[type=text]{width:100%;box-sizing:border-box;background:#121210;color:inherit;border:1px solid #4a463f;border-radius:8px;padding:6px;font:inherit}
+input[type=text]{margin-top:4px;font-size:13px}.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.bar button{width:auto}
+small{display:block;color:#bdb4a4;font-size:12px;line-height:1.4;margin-top:4px}
+</style></head><body><main><h1>マップ部屋の合図音(合成・round1)</h1><p>録音や市販音源は使わず、合成だけ。「よい」は候補の印です。耳で選んでください。</p>
+<div class="bar"><label><input type="checkbox" id="keep"> 切り替えても続きの位置から</label>
+<label><input type="checkbox" id="loop"> 繰り返す</label>
+<label>音量 <input type="range" id="vol" min="0" max="1" step="0.02" value="0.8"></label><button id="stop">停止</button></div>
+<div id="rows"></div><h2>感想(下の欄をコピーして貼ってください)</h2><textarea id="free" rows="3" placeholder="全体の感想"></textarea>
+<textarea id="memo" rows="8" readonly></textarea><div class="bar"><button id="copy">コピー</button><span id="msg"></span></div></main>
+<script>
+const DATA=[{"title": "鈴(一打)", "note": "部分音は非調和、高い音ほど早く消える。打撃の小さな固い音つき。soft=やわらかい / bright=明るい / low=低めで余韻が長い", "items": [{"file": "out/round1/bell_s1_soft.wav", "label": "鈴 種1 soft", "desc": "やわらかい"}, {"file": "out/round1/bell_s1_bright.wav", "label": "鈴 種1 bright", "desc": "明るい"}, {"file": "out/round1/bell_s1_low.wav", "label": "鈴 種1 low", "desc": "低く、余韻が長い"}, {"file": "out/round1/bell_s2_soft.wav", "label": "鈴 種2 soft", "desc": "やわらかい"}, {"file": "out/round1/bell_s2_bright.wav", "label": "鈴 種2 bright", "desc": "明るい"}, {"file": "out/round1/bell_s2_low.wav", "label": "鈴 種2 low", "desc": "低く、余韻が長い"}]}, {"title": "灯台(低い持続音)", "note": "音程は動かさない。ゆっくり立ち上がり、息の成分とごく弱いうなり", "items": [{"file": "out/round1/lh_a.wav", "label": "灯台 a", "desc": "96Hz 標準"}, {"file": "out/round1/lh_b.wav", "label": "灯台 b", "desc": "110Hz 息多め"}, {"file": "out/round1/lh_c.wav", "label": "灯台 c", "desc": "82Hz 低く、うなり速め"}]}, {"title": "土をこする", "note": "乾いた粒+少し湿った低い粒", "items": [{"file": "out/round1/soil_dry.wav", "label": "土 dry", "desc": "乾いている"}, {"file": "out/round1/soil_mid.wav", "label": "土 mid", "desc": "少し湿っている"}, {"file": "out/round1/soil_slow.wav", "label": "土 slow", "desc": "ゆっくり"}]}, {"title": "小石", "note": "当たりごとに石の部分音が違う", "items": [{"file": "out/round1/stone_2.wav", "label": "石 2", "desc": "2回"}, {"file": "out/round1/stone_3.wav", "label": "石 3", "desc": "3回"}, {"file": "out/round1/stone_big.wav", "label": "石 big", "desc": "大きめの石、2回"}]}], KEY='soundmock:'+location.pathname;
+let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+st.pick=st.pick||{};st.note=st.note||{};
+const audio=new Audio();let cur=null;
+function stop(){audio.pause();if(cur)cur.classList.remove('playing');cur=null}
+function play(b,file){if(cur===b){stop();return}const at=document.getElementById('keep').checked&&cur?audio.currentTime:0;stop();
+audio.src=file;audio.volume=+document.getElementById('vol').value;audio.loop=document.getElementById('loop').checked;
+audio.currentTime=at;audio.play();cur=b;b.classList.add('playing')}
+audio.onended=stop;document.getElementById('stop').onclick=stop;
+document.getElementById('vol').oninput=e=>audio.volume=+e.target.value;
+function memo(){const out=['マップ部屋の合図音(合成・round1)'];for(const g of DATA)for(const it of g.items){const p=st.pick[it.file],n=st.note[it.file];
+if(p||n)out.push('- '+g.title+' / '+it.label+(p?' [よい]':'')+(n?' : '+n:''))}
+const f=document.getElementById('free').value;if(f)out.push('全体: '+f);document.getElementById('memo').value=out.join('\n');
+st.free=f;localStorage.setItem(KEY,JSON.stringify(st))}
+const rows=document.getElementById('rows');
+for(const g of DATA){const h=document.createElement('h2');h.textContent=g.title;rows.appendChild(h);
+if(g.note){const p=document.createElement('p');p.textContent=g.note;rows.appendChild(p)}
+const r=document.createElement('div');r.className='row';rows.appendChild(r);
+for(const it of g.items){const d=document.createElement('div'),b=document.createElement('button'),k=document.createElement('button'),
+t=document.createElement('input'),s=document.createElement('small');
+b.textContent=it.label;b.onclick=()=>play(b,it.file);k.className='pick'+(st.pick[it.file]?' on':'');k.textContent='よい';
+k.onclick=()=>{st.pick[it.file]=!st.pick[it.file];k.classList.toggle('on');memo()};
+t.type='text';t.placeholder='ひとこと';t.value=st.note[it.file]||'';t.oninput=()=>{st.note[it.file]=t.value;memo()};
+s.textContent=it.desc||'';d.append(b,s,k,t);r.appendChild(d)}}
+document.getElementById('free').value=st.free||'';document.getElementById('free').oninput=memo;
+document.getElementById('copy').onclick=()=>{navigator.clipboard.writeText(document.getElementById('memo').value);
+document.getElementById('msg').textContent='コピーしました'};memo();
+</script></body></html>

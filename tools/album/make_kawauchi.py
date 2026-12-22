@@ -224,7 +224,7 @@ out_lines[idx[0]] = "H3+`in vec3 vW;uniform sampler2D uZone;`+FOGU+`out vec4 o;v
 out = '\n'.join(out_lines)
 
 FLOOR = r'''const P_FLOOR=prog(H3+`in vec3 aPos;uniform mat4 uVP;out vec3 vW;void main(){vW=aPos;gl_Position=uVP*vec4(aPos,1.);}`,
-H3+`in vec3 vW;uniform sampler2D uZone;`+FOGU+`out vec4 o;
+H3+`in vec3 vW;uniform sampler2D uZone;uniform sampler2D uGT;uniform vec3 uST,uSH,uGD;uniform float uDap;`+FOGU+`out vec4 o;
 float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
 float ln(float v,float th){float w=max(fwidth(v),1e-4);return 1.-smoothstep(th,th+w,fract(v));}
 void main(){float fx=vW.x,fy=vW.z;float zv=texture(uZone,vec2(fx/MWF,fy/MHF)).r*255.;int zi=int(zv/40.+.5);
@@ -234,7 +234,16 @@ void main(){float fx=vW.x,fy=vW.z;float zv=texture(uZone,vec2(fx/MWF,fy/MHF)).r*
  col+=vec3(10.,12.,16.)*h1(floor(q.x*5.)+floor(q.y*5.)*13.);
  if(zi==1)col*=.7; if(zi==4)col=mix(col,vec3(70.,72.,80.),.25);
  if(zi==1&&fx>26.&&fx<29.&&fy>10.)col=mix(col,vec3(236.,232.,214.),smoothstep(10.,12.,fy)*.4); // 扉の先から差す光
- if(zi==5){float n1=h1(floor(fx*7.)+floor(fy*7.)*41.),n2=h1(floor(fx*23.)+floor(fy*23.)*57.);col=mix(vec3(118.,96.,68.),vec3(138.,114.,82.),n1*.7+n2*.3);} // 庭の土
+ if(zi==5){vec3 g=texture(uGT,vec2((fx-15.)/15.,(fy-11.)/15.)).rgb*255.;
+  float w=1.-smoothstep(.0,.08,max(abs(fx-18.55)-.65,abs(fy-18.2)-1.1));
+  w=max(w,1.-smoothstep(.0,.08,max(abs(fx-25.6)-1.4,abs(fy-16.2)-.6)));
+  w=max(w,1.-smoothstep(.0,.08,distance(vec2(fx,fy),vec2(22.92,15.18))-.4));
+  w=max(w,smoothstep(22.55,22.65,fy)*(1.-smoothstep(24.9,25.,fy))*step(16.2,fx)*step(fx,28.8));
+  vec3 sk=mix(uSH,uST,.35);float rip=sin(fx*7.+uTime*.0011)*sin(fy*9.-uTime*.0008);
+  g=mix(g,sk*(.92+.04*rip)*.85+g*.15,w*.85);
+  float dd=distance(vec2(fx,fy),vec2(17.86,15.75));float dp=smoothstep(.45,.6,sin(fx*8.+uTime*.0003)*sin(fy*7.-uTime*.00025)*.5+.5);
+  g*=1.-.28*smoothstep(1.8,.5,dd)*(1.-dp)*uDap;
+  col=g*uGD;}
  col/=255.;float d=distance(uEye,vW);o=vec4(mix(col,uFogC[zi],min(.9,d/uFogD[zi])),1.);}`);
 '''.replace('MWF', '30.').replace('MHF', '26.')
 out = '\n'.join(out_lines)
@@ -455,5 +464,16 @@ rep("function castCenter(){ // 画面の中心に見えている作品(Enter で
     "function castCenter(da){ // 画面の中心(da があれば、そこから横にずらした向き)に見えている作品\n da=da||0;const rx=Math.cos(pa+da),ry=Math.sin(pa+da);")
 rep("center=castCenter();if(!center||!center.src||center.perp>4)return;",
     "center=castCenter(sx===undefined?0:Math.atan((2*sx/innerWidth-1)*PLANE));if(!center||!center.src||center.perp>4)return;")
+
+# ===== 庭(創作)=====
+GARDEN = pathlib.Path(__file__).parent.joinpath('garden_world.js').read_text(encoding='utf-8')
+rep("function drawWorld(", "var gS={st:[110,165,225],sh:[220,232,240],dim:[1,1,1],star:0,dap:0};function drawWorld(")
+rep("const vec3 TOP[5]=vec3[5]", "uniform vec3 uST,uSH;uniform float uStar;const vec3 TOP[5]=vec3[5]")
+rep("o=vec4(mix(HOR[uZone],TOP[uZone],k)/255.,1.);}",
+    "vec3 Hc=HOR[uZone],Tc=TOP[uZone];if(uZone==3){Hc=uSH;Tc=uST;}vec3 cc=mix(Hc,Tc,k)/255.;if(uZone==3&&uStar>0.){vec2 sc=floor(vec2(atan(d.z,d.x)*260.,el*260.));float hs=fract(sin(dot(sc,vec2(12.9898,78.233)))*43758.5453);if(hs<.012&&el>.06)cc+=vec3(uStar*(.35+.5*fract(hs*97.)));}o=vec4(cc,1.);}")
+rep("gl.uniform1i(P_SKY.u('uZone'),zn);", "gl.uniform1i(P_SKY.u('uZone'),zn);gardenUniforms(P_SKY);gl.uniform1f(P_SKY.u('uStar'),gS.star);")
+rep("gl.uniform1i(P_FLOOR.u('uZone'),1);gl.drawArrays(gl.TRIANGLES,0,6);",
+    "gl.uniform1i(P_FLOOR.u('uZone'),1);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,GT_TEX());gl.uniform1i(P_FLOOR.u('uGT'),2);gardenUniforms(P_FLOOR);gl.uniform3fv(P_FLOOR.u('uGD'),gS.dim);gl.uniform1f(P_FLOOR.u('uDap'),gS.dap);gl.activeTexture(gl.TEXTURE1);gl.drawArrays(gl.TRIANGLES,0,6);")
+rep("/* ================= 歩く・描く", GARDEN + "\n/* ================= 歩く・描く")
 (DST / '迷宮.html').write_text(out, encoding='utf-8')
 print(len(out), 'bytes')
