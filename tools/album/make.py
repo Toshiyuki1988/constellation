@@ -215,7 +215,7 @@ page = sub(page, " const link=(s,u)=>", " for(const [t,h] of D.album[name]||[])a
 # 幽霊: 部品をアルバムに置き、台詞をまとめ、各ページに住まわせる
 gdir = year.parent / 'ghost'
 gdir.mkdir(exist_ok=True)
-for name in ('ghost.js', 'server.mjs', 'anomaly.js'):
+for name in ('ghost.js', 'server.mjs', 'anomaly.js', 'visitors.mjs'):
     shutil.copy2(here / 'ghost' / name, gdir / name)
 if not (gdir / '論考の書き方.md').exists():  # 手で直した内容は残す
     shutil.copy2(here / 'ghost' / '論考の書き方.md', gdir)

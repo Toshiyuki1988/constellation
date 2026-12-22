@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {makeVisitors} from './visitors.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.GHOST_PORT || 8790);
@@ -71,6 +72,8 @@ function ask(prompt, {model = 'haiku', tools = '', system = SYSTEM, wait = 90000
   });
 }
 
+const visitors = makeVisitors({root, exhibitions, ask});
+
 // 論考の依頼。数分かかるので、受け付けてから裏で書き、画面は様子を聞きに来る
 let job = {state: 'none'};
 async function writeEssay(target, wish) {
@@ -133,6 +136,13 @@ const server = http.createServer((req, res) => {
   if (![`127.0.0.1:${PORT}`, `localhost:${PORT}`].includes(req.headers.host)) { res.writeHead(403); return res.end(); }
   const url = new URL(req.url, 'http://x');
   if (req.method === 'POST' && url.pathname === '/chat') return chat(req, res);
+  if (url.pathname === '/traces') return reply(res)(200, {traces: visitors.of(url.searchParams.get('id'))});
+  if (req.method === 'POST' && url.pathname === '/visit') {  // 1 日 1 回の訪問者。書き終わるまで返事を待たせる
+    if (req.headers.origin !== `http://${req.headers.host}`) return reply(res)(403, {error: '受け付けません'});
+    req.resume();
+    visitors.daily().then((fresh) => { if (res.destroyed) return; reply(res)(200, {fresh}); if (fresh) visitors.told(); }, () => reply(res)(200, {fresh: false}));
+    return;
+  }
   if (req.method === 'POST' && url.pathname === '/anomaly-log') {  // 異変の記録(あとで観察する)。展覧会フォルダに追記するだけ
     let body = '';
     req.on('data', (d) => { if (body.length < 8000) body += d; });

@@ -245,6 +245,55 @@
   penButton.onclick = (e) => { e.stopPropagation(); pen(); };
   document.body.append(penButton);
 
+  // 訪問者の痕跡。作品の小窓(#lb)を開いた時に、その写真に残された感想を添える(1 日 1 回、サーバーが増やす)
+  if (location.protocol.startsWith('http')) {
+    let traces = [];
+    const stemOf = (u) => { try { return decodeURIComponent(u).split(/[?#]/)[0].split('/').pop().replace(/\.[^.]+$/, ''); } catch (e) { return ''; } };
+    const fetchTraces = async () => {
+      if (!here) return;
+      try { traces = (await (await fetch('/traces?id=' + encodeURIComponent(here.id))).json()).traces || []; } catch (e) { /* 無ければ出さない */ }
+    };
+    const lb = document.getElementById('lb');
+    if (lb) {
+      const box = document.createElement('div');
+      box.id = 'gtrace';
+      const style = document.createElement('style');
+      style.textContent = '#gtrace{display:none;box-sizing:border-box;width:min(640px,92vw);max-height:22vh;overflow:auto;flex:none;background:#f3ecdc;color:#2b2620;border-radius:6px;padding:7px 14px;font:13px/1.65 "Yu Mincho",serif;text-align:left}'
+        + '#gtrace small{display:block;color:#7a6c50;font-size:11px}#gtrace p{margin:4px 0 0!important;color:#2b2620!important;font-size:13px!important;white-space:pre-wrap}'
+        + '#lb.gtr img{max-height:60vh!important}#lb.gtr .tx{max-height:60vh!important}';
+      document.head.append(style);
+      lb.append(box);
+      let shown = null;
+      const show = () => {
+        const img = lb.querySelector('img'), stem = lb.classList.contains('on') && img ? stemOf(img.getAttribute('src') || '') : '';
+        const list = stem && !img.getAttribute('src').startsWith('data:') ? traces.filter((t) => t.stem === stem).slice(-2) : [];
+        const key = list.map((t) => t.date + t.name).join();
+        if (key === shown) return;
+        shown = key;
+        box.textContent = '';
+        box.style.display = list.length ? 'block' : 'none';
+        lb.classList.toggle('gtr', !!list.length);
+        if (!list.length) return;
+        const head = box.appendChild(document.createElement('small'));
+        head.textContent = '訪問者の痕跡(創作。作家の言葉でも、会場にあった文でもない)';
+        for (const t of list) box.appendChild(document.createElement('p')).textContent = `${t.text}\n— ${t.name} ${t.date}`;
+      };
+      new MutationObserver(show).observe(lb, {attributes: true, attributeFilter: ['class', 'src'], subtree: true});
+    }
+    fetchTraces().then(async () => {
+      try {
+        const res = await fetch('/visit', {method: 'POST', body: '{}'});
+        if (!(await res.json()).fresh) return;
+        await fetchTraces();
+        const text = 'ねえ、誰か来たみたい。どこかの作品の前に、何か残ってるよ。';
+        notice = text;
+        noticeUntil = Date.now() + 10000;
+        place();
+        if (window.GHOST_HEARD) window.GHOST_HEARD(text);
+      } catch (e) { /* 来られない日もある */ }
+    });
+  }
+
   async function say(given) {
     const text = given || input.value.trim() || (picture ? 'これ、どう思う？' : '');
     if (!text) return;
@@ -305,6 +354,7 @@
 
   const pins = {map: load('map'), page: load('page'), essay: load('essay'), photo: load('photo')};
   let moving = 0, dragging = false;
+  let notice = '', noticeUntil = 0;  // 訪問者の知らせ
   function place() {
     const where = mode();
     const reader = readerNow();
@@ -341,6 +391,7 @@
       const passed = [...reader.querySelectorAll('h2')].filter((h) => h.getBoundingClientRect().top < innerHeight * 0.55).length;
       line = here.essay[passed] || '';
     }
+    if (Date.now() < noticeUntil) line = notice;
     bubble.textContent = line;
     bubble.style.display = line ? 'block' : 'none';
     if (line) {
