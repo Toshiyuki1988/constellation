@@ -351,5 +351,10 @@ ZKURL = 'data:image/svg+xml;base64,' + _b64.b64encode(_zk.read_bytes()).decode()
 rep("const IM={};", "const ZKURL=" + json.dumps(ZKURL) + ";\nconst IM={};")
 rep("IM[s]=await loadImg(s);", "IM[s]=await loadImg(s==='図鑑.svg'?ZKURL:s);")
 rep('<div class="zm"><img src="図鑑.svg"></div>', '<div class="zm"><img src="\'+ZKURL+\'"></div>')
+# タップした位置の先にある作品を開く(以前は、画面の中央の線の先だけを見ていたため、中央から外れた作品をタップすると、隣の板が開いていた)
+rep("function castCenter(){ // 画面の中心に見えている作品(Enter で拡大するため)\n const rx=Math.cos(pa),ry=Math.sin(pa);",
+    "function castCenter(da){ // 画面の中心(da があれば、そこから横にずらした向き)に見えている作品\n da=da||0;const rx=Math.cos(pa+da),ry=Math.sin(pa+da);")
+rep("center=castCenter();if(!center||!center.src||center.perp>4)return;",
+    "center=castCenter(sx===undefined?0:Math.atan((2*sx/innerWidth-1)*PLANE));if(!center||!center.src||center.perp>4)return;")
 (DST / '迷宮.html').write_text(out, encoding='utf-8')
 print(len(out), 'bytes')
