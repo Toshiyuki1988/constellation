@@ -50,6 +50,7 @@ const D=__D__;
 const T=__T__;
 const L=__L__;
 (async()=>{if(window.__blocked)return;
+if(location.hash==='#reset'){['thandiwe-quest','thandiwe-found'].forEach(k=>localStorage.removeItem(k));history.replaceState(null,'',location.pathname);} // 進み具合のやり直し: URLの末尾に #reset を付けて開く
 /* ================= 【汎用】土台(絵は canvas で作り、WebGL2 で GPU に描かせる) ================= */
 const TAU=Math.PI*2,PLANE=.66;let TS=512,S=TS/256; // TS: 壁の絵1面ぶんのテクスチャ幅(px)
 const cv=document.getElementById('view');
