@@ -1,5 +1,34 @@
 [
- {"title":"サラ・モリス 取引権限","venue":"中之島美術館","lat":34.69143,"lon":135.49193,"link":"https://nakka-art.jp/exhibition-post/sarahmorris-2026/","hours":"10:00 – 17:00"},
- {"title":"中西夏之 緩やかにみつめるためにいつまでも佇む、装置","venue":"国立国際美術館","lat":34.69261,"lon":135.49166,"link":"https://www.nmao.go.jp/events/event/20260314_nakanishi/","hours":"10:00-17:00"},
- {"title":"ジェフ・クーンズ PAINTINGS AND BANALITY","venue":"エスパス ルイ・ヴィトン大阪","lat":34.67367,"lon":135.49944,"link":"","hours":"12:00-20:00"}
+ {
+  "title": "サラ・モリス 取引権限",
+  "venue": "中之島美術館",
+  "lat": 34.69143,
+  "lon": 135.49193,
+  "link": "https://nakka-art.jp/exhibition-post/sarahmorris-2026/",
+  "hours": "10:00 – 17:00"
+ },
+ {
+  "title": "中西夏之 緩やかにみつめるためにいつまでも佇む、装置",
+  "venue": "国立国際美術館",
+  "lat": 34.69261,
+  "lon": 135.49166,
+  "link": "https://www.nmao.go.jp/events/event/20260314_nakanishi/",
+  "hours": "10:00-17:00"
+ },
+ {
+  "title": "ジェフ・クーンズ PAINTINGS AND BANALITY",
+  "venue": "エスパス ルイ・ヴィトン大阪",
+  "lat": 34.67367,
+  "lon": 135.49944,
+  "link": "",
+  "hours": "12:00-20:00"
+ },
+ {
+  "title": "Summer Show 2026 「浅野真一 2018-2026」",
+  "venue": "Nii Fine Arts",
+  "lat": 34.711823,
+  "lon": 135.496658,
+  "link": "https://koten-navi.com/event/196685",
+  "hours": "見た日 2026-09-11"
+ }
 ]
