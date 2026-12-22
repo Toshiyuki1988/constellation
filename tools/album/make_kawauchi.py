@@ -117,7 +117,8 @@ const hang=(x,y,f,n,z,tight)=>faceTile.set(key(x,y,f),photoTile(P(n),1,z,tight))
 [4,7,10,13,16,19,22].forEach((x,i)=>hang(x,3,'S',HALLN[i],'A'));
 [4,7,17,20,23].forEach((x,i)=>hang(x,11,'N',HALLS[i],'A'));
 hang(1,7,'E',HALLW[0],'A');
-faceTile.set(key(15,11,'N'),photoTile('図鑑.svg',1,'A',true));   // 図鑑(野田幸江の作品リストの描き直し)
+faceTile.set(key(15,11,'N'),boardTile(P(BOARDV[2])));   // 図録(野田)の元の写真と読み取りは、ここへ移した
+faceTile.set(key(14,12,'W'),photoTile('図鑑.svg',1,'F',true));   // 図鑑(野田幸江の作品リストの描き直し、タップで作品の説明)
 faceTile.set(key(9,12,'E'),boardTile(P(BOARDS[0])));faceTile.set(key(9,13,'E'),boardTile(P(BOARDS[1])));
 faceTile.set(key(14,12,'W'),boardTile(P(BOARDS[2])));faceTile.set(key(14,13,'W'),boardTile(P(BOARDS[3])));
 hang(25,4,'S',ALC[0],'B',true);hang(27,4,'S',ALC[1],'B',true);hang(29,6,'W',ALC[2],'B',true);hang(29,8,'W',ALC[3],'B',true);
@@ -173,14 +174,14 @@ PLINTH = r'''/* ================= 長い白い台と、台の上(野田幸江の
 // 台の上の物 1 つずつに、その物がよく写っている実際の写真を割り当てる(タップ・Enter で出る)
 const PYC0=320/(PL.y1-PL.y0);
 const DAIOBJ=[
- {k:'mound',x:11.41,vy:154,w:.45,photo:'9293',label:'砂の山',cat:'a-4 土(隣に 6 チューリップのめしべ)'},{k:'dish',x:5.9,vy:120,w:.2,photo:'9307',label:'ガラスの皿',cat:'水と植物の入った皿(作品リストとの対応は未確定)'},
+ {k:'mound',x:11.41,vy:154,w:.45,photo:'9293',label:'砂の山',no:['a-4','6'],cat:'a-4 土(隣に 6 チューリップのめしべ)'},{k:'dish',x:5.9,vy:120,w:.2,photo:'9307',label:'ガラスの皿',cat:'水と植物の入った皿(作品リストとの対応は未確定)'},
  {k:'disc',x:8.6,vy:95,w:.17,photo:'9301',label:'丸い小片'},{k:'cube',x:9.3,vy:215,w:.09,photo:'9301',label:'白い小片'},
  {k:'patch',x:13.6,vy:205,w:.2,photo:'9308',label:'茶色の粉の四角'},{k:'chip',x:12.9,vy:250,w:.07,photo:'9301',label:'橙の小片'},
- {k:'seeds',x:15.4,vy:150,w:.45,photo:'9293',label:'白い針のような列',cat:'種の作品のどれか(a-2 フヨウ種・a-3 ススキ種・a-7 雑草種・a-8 タンポポ種・a-13 翁草種 など)'},{k:'cubes6',x:10.05,vy:219,w:.2,photo:'9293',label:'白い立方体',cat:'28 田んぼ — 米のキューブ —'},
- {k:'block',x:14.19,vy:97,w:.17,photo:'9301',label:'黒い塊と、錆びた跡',cat:'a-6 鉄筋'},{k:'sandsq',x:SP.x,vy:206,w:.36,photo:'9301',label:'砂の四角と、並んだ種',cat:'30 蜘蛛の糸とサツキ / 31 田んぼ — 稲の根と米 — / a-21 米粒'},
- {k:'boulder',x:17.34,y:7.66,w:.36,up:1,photo:'9304',label:'大きな岩',cat:'20 なでる — ゆらゆら・綿毛と土と圧 —'},{k:'foil',x:12.73,y:7.26,w:.28,up:1,photo:'9293',label:'銀色の玉',cat:'7 白の凝縮 2026〜 ③'},
- {k:'wool',x:6.12,y:7.62,w:.14,up:1,photo:'9301',label:'綿の玉',cat:'32 白の凝縮 2026〜 ①'},{k:'stone1',x:9.8,y:7.3,w:.13,up:1,photo:'9301',label:'灰色の石'},
- {k:'sponge',x:18.93,y:7.3,w:.2,up:1,photo:'9304',label:'灰色の四角い塊',cat:'11 田んぼ — 稲の根・スクエア手織り —'},{k:'wool',x:7.9,y:7.7,w:.13,up:1,photo:'9292',label:'綿の玉',cat:'対応未確定(a-9 ガマ・わた毛 など)'}];
+ {k:'seeds',x:15.4,vy:150,w:.45,photo:'9293',label:'白い針のような列',cat:'種の作品のどれか(a-2 フヨウ種・a-3 ススキ種・a-7 雑草種・a-8 タンポポ種・a-13 翁草種 など)'},{k:'cubes6',x:10.05,vy:219,w:.2,photo:'9293',label:'白い立方体',no:['28'],cat:'28 田んぼ — 米のキューブ —'},
+ {k:'block',x:14.19,vy:97,w:.17,photo:'9301',label:'黒い塊と、錆びた跡',no:['a-6'],cat:'a-6 鉄筋'},{k:'sandsq',x:SP.x,vy:206,w:.36,photo:'9301',label:'砂の四角と、並んだ種',no:['30','31','a-21'],cat:'30 蜘蛛の糸とサツキ / 31 田んぼ — 稲の根と米 — / a-21 米粒'},
+ {k:'boulder',x:17.34,y:7.66,w:.36,up:1,photo:'9304',label:'大きな岩',no:['20'],cat:'20 なでる — ゆらゆら・綿毛と土と圧 —'},{k:'foil',x:12.73,y:7.26,w:.28,up:1,photo:'9293',label:'銀色の玉',no:['7'],cat:'7 白の凝縮 2026〜 ③'},
+ {k:'wool',x:6.12,y:7.62,w:.14,up:1,photo:'9301',label:'綿の玉',no:['32'],cat:'32 白の凝縮 2026〜 ①'},{k:'stone1',x:9.8,y:7.3,w:.13,up:1,photo:'9301',label:'灰色の石'},
+ {k:'sponge',x:18.93,y:7.3,w:.2,up:1,photo:'9304',label:'灰色の四角い塊',no:['11'],cat:'11 田んぼ — 稲の根・スクエア手織り —'},{k:'wool',x:7.9,y:7.7,w:.13,up:1,photo:'9292',label:'綿の玉',cat:'対応未確定(a-9 ガマ・わた毛 など)'}];
 for(const o of DAIOBJ){if(o.y===undefined)o.y=PL.y0+o.vy/PYC0;}
 const topC=mkC(4096,320),topT=gl.createTexture();
 {const x=topC.getContext('2d'),r=rng(9272);x.fillStyle='#f3eedb';x.fillRect(0,0,4096,320);
@@ -303,5 +304,45 @@ rep("const BOARDV=", "const WC=" + json.dumps(WC, ensure_ascii=False) + ";\ncons
 # 壁の写真の拡大時: 作品リストの行を、題の欄に出す
 rep("lb.querySelector('p').textContent='クリックで閉じる';lb.classList.add('on');}\nel('lb').addEventListener('click'",
     "lb.querySelector('p').textContent=(wc?wc+'(作品リストより)':'クリックで閉じる');lb.classList.add('on');}\nel('lb').addEventListener('click'")
+# ===== 図鑑: 図の作品をタップすると、題・図の切り抜きの拡大・台の上の実際の写真が出る =====
+ZKDATA = json.loads((DST / '図鑑データ.json').read_text(encoding='utf-8')) if (DST / '図鑑データ.json').exists() else {'items': []}
+ZKJS = r"""
+const ZK=__ZK__;
+function openZukan(){
+ let z=el('zk');
+ if(!z){
+  const st=document.createElement('style');st.textContent=`#zk{position:fixed;inset:0;z-index:60;background:#000c;display:none;flex-direction:column;align-items:center;padding:10px;box-sizing:border-box;gap:8px}
+  #zk.on{display:flex}#zk .zm{position:relative;max-width:min(96vw,1500px);max-height:60vh;aspect-ratio:${ZK.W}/${ZK.H};flex:0 1 auto;background:#f7f4ec;border-radius:4px;overflow:hidden}
+  #zk .zm img{width:100%;height:100%;display:block;pointer-events:none}
+  #zk .zm button{position:absolute;border:2px solid transparent;border-radius:50%;background:transparent;cursor:pointer;padding:0}
+  #zk .zm button:hover,#zk .zm button.sel{border-color:#ffd54a;background:#ffd54a33}
+  #zk .zd{width:min(96vw,1100px);flex:1 1 auto;min-height:150px;display:flex;gap:14px;background:#26272e;color:#eee;border-radius:6px;padding:12px;box-sizing:border-box;overflow:auto;font:14px/1.6 "Yu Gothic","Hiragino Sans",sans-serif}
+  #zk .zc{width:200px;height:200px;flex:none;background-repeat:no-repeat;border:2px solid #fff;border-radius:6px}
+  #zk .zr{width:200px;flex:none}#zk .zr img{width:200px;border-radius:6px;display:block}#zk .zr small{color:#aaa;display:block}
+  #zk h3{margin:0 0 4px;font-size:18px}#zk .zb{background:#c9a227;color:#000;border:0;border-radius:4px;padding:6px 12px;cursor:pointer;margin-top:8px}
+  #zk .zx{position:absolute;right:14px;top:10px;background:#0008;color:#fff;border:1px solid #888;border-radius:4px;font-size:18px;padding:2px 10px;cursor:pointer}`;
+  document.head.appendChild(st);
+  z=document.createElement('div');z.id='zk';
+  z.innerHTML='<button class="zx">✕</button><div class="zm"><img src="図鑑.svg"></div><div class="zd"><div><h3>図鑑 — 野田幸江</h3>図の作品をタップすると、題と、台の上の実際の写真が出ます。茶色の枠が a-(素材)、青の枠が番号の作品。</div></div>';
+  document.body.appendChild(z);
+  const zm=z.querySelector('.zm'),zd=z.querySelector('.zd');
+  const close=()=>z.classList.remove('on');
+  z.querySelector('.zx').onclick=close;z.addEventListener('click',e=>{if(e.target===z)close();});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&z.classList.contains('on')){e.stopPropagation();close();}},true);
+  for(const it of ZK.items){const b=document.createElement('button');
+   b.style.cssText=`left:${(it.cx-ZK.r)/ZK.W*100}%;top:${(it.cy-ZK.r)/ZK.H*100}%;width:${2*ZK.r/ZK.W*100}%;height:${2*ZK.r/ZK.H*100}%`;b.title=it.k+' '+it.t;
+   b.onclick=()=>{zm.querySelectorAll('button.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+    const s=2.5,o=DAIOBJ.find(o=>(o.no||[]).includes(it.k));
+    zd.innerHTML=`<div class="zc" style="background-image:url(IMG_9274.jpg);background-size:${1200*s}px auto;background-position:${-(it.px-40)*s}px ${-(it.py-40)*s}px"></div>
+     <div style="flex:1"><h3>${it.k}　${it.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</h3>野田幸江 / 「それを生きる」の台の上の作品。<br><small style="color:#aaa">左は、図録の図の切り抜き(拡大)。</small>
+     ${o?`<br><button class="zb">台の前へ行く</button>`:'<br><small style="color:#aaa">この作品の、台の上の実際の写真は、まだ対応していません。</small>'}</div>
+     ${o?`<div class="zr"><img src="${P(o.photo).replace('縮小/','')}"><small>台の上の実際の写真(${o.label})</small></div>`:''}`;
+    const gb=zd.querySelector('.zb');if(gb)gb.onclick=()=>{close();let gx=o.x,gy=8.7;if(!stand(gx,gy)){gy=9.2;}px=gx;py=gy;pa=-Math.PI/2;pitch=-.5;recenter=false;};};
+   zm.appendChild(b);}
+ }
+ z.classList.add('on');}
+"""
+rep("function look(sx,sy){", ZKJS.replace('__ZK__', json.dumps(ZKDATA, ensure_ascii=False, separators=(',', ':'))) + "\nfunction look(sx,sy){")
+rep("center=castCenter();if(!center||!center.src||center.perp>4)return;", "center=castCenter();if(!center||!center.src||center.perp>4)return;if(center.src==='図鑑.svg'){openZukan();return;}")
 (DST / '迷宮.html').write_text(out, encoding='utf-8')
 print(len(out), 'bytes')

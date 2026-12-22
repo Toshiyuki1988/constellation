@@ -43,5 +43,8 @@ y0 = sy(400); colw = (W - 200) / 3; per = (len(rows) + 2) // 3
 for i, (k, t) in enumerate(rows):
     c, r = divmod(i, per)
     o.append(f'<text x="{100+c*colw:.0f}" y="{y0+r*34:.0f}" font-size="24" fill="#222"><tspan font-weight="bold" fill="{"#b5651d" if k.startswith("a") else "#2d5d8a"}">{k}</tspan>　{esc(t)}</text>')
+import json
+ZK = [{'k': k, 't': (A[int(k[2:])] if k.startswith('a-') else N[int(k)]), 'cx': round(sx(px)), 'cy': round(sy(py)), 'px': px, 'py': py} for k, (px, py) in POS.items()]
+(DST / '図鑑データ.json').write_text(json.dumps({'W': W, 'H': 1250, 'r': 40, 'items': ZK}, ensure_ascii=False), encoding='utf-8')
 o.append('</svg>')
 (DST / '図鑑.svg').write_text('\n'.join(o), encoding='utf-8'); print('図鑑.svg', len('\n'.join(o)) // 1024, 'KB')
