@@ -356,6 +356,7 @@ rep("function castCenter(){ // 画面の中心に見えている作品(Enter で
     "function castCenter(da){ // 画面の中心(da があれば、そこから横にずらした向き)に見えている作品\n da=da||0;const rx=Math.cos(pa+da),ry=Math.sin(pa+da);")
 rep("function look(){if(el('lb').classList.contains('on')){el('lb').classList.remove('on');return;}\n center=castCenter();if(!center||!center.src||center.perp>4)return;",
     "function look(sx,sy){if(el('lb').classList.contains('on')){el('lb').classList.remove('on');return;}\n center=castCenter(sx===undefined?0:Math.atan((2*sx/innerWidth-1)*PLANE));if(!center||!center.src||center.perp>4)return;if(center.src.startsWith('note:')){noteLook(center.src);return;}")
+rep("el('lb').querySelector('img').src=center.src.replace('縮小/','写真/');", "el('lb').querySelector('img').src=ORIG[center.src]||center.src;")   # 拡大は元の写真(この展は展覧会フォルダ直下。写真/ は無い)
 rep("if(drag&&drag.moved<6&&performance.now()-drag.t<400)look();", "if(drag&&drag.moved<6&&performance.now()-drag.t<400)look(e.clientX,e.clientY);")
 rep("cv.addEventListener('pointerup',()=>{", "cv.addEventListener('pointerup',e=>{")
 (DST / '迷宮.html').write_text(out, encoding='utf-8')
