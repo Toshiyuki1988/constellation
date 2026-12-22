@@ -47,6 +47,7 @@
     document.body.append(bub);
     let bubT = 0;
     const say = (s, ms) => { bub.textContent = s; bub.style.opacity = 1; clearTimeout(bubT); bubT = setTimeout(() => { bub.style.opacity = 0; }, ms); };
+    window.GHOST_SAY = say;   // 他の部品(小物の配置など)から、幽霊の一言を出す窓口
     let capT = 0;
     const caption = (s, ms) => { cap.textContent = s; cap.style.opacity = 1; clearTimeout(capT); capT = setTimeout(() => { cap.style.opacity = 0; }, ms); };
     const hov = document.createElement('div');
