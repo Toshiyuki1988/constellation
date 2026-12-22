@@ -20,10 +20,12 @@ C = {
  'a-20':('9301',(825,500,920,600,'e')), '32':('9301',(253,510,337,600,'e')), '31':('9301',(370,448,732,700,'r')),
  '5':('9293',(800,310,1130,440,'r')), '7':('9293',(15,360,205,545,'e')), '28':('9293',(880,60,1015,135,'r')), 'a-4':('9293',(365,135,670,330,'e')),
  'a-7':('9292',(640,595,885,775,'e')),
+ 'a-12':('9290',(418,428,514,512,'r')), '16':('9288',(425,515,535,675,'e')), '27':('9297',(212,668,262,724,'e')),
 }
+BW = {'9288': 900}  # 縮小版の幅が1200でない写真
 res = {}
 for k, (n, (a, b, c, d, shape)) in C.items():
-    im = ImageOps.exif_transpose(Image.open(D / f'IMG_{n}.jpg')).convert('RGB'); s = im.width / 1200
+    im = ImageOps.exif_transpose(Image.open(D / f'IMG_{n}.jpg')).convert('RGB'); s = im.width / BW.get(n, 1200)
     cr = im.crop(tuple(int(v * s) for v in (a, b, c, d))).convert('RGBA'); w, h = cr.size
     f = max(2, int(min(w, h) * .12)); m = Image.new('L', (w, h), 0); dr = ImageDraw.Draw(m)
     (dr.ellipse if shape == 'e' else dr.rectangle)((f, f, w - f, h - f), fill=255)
