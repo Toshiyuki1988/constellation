@@ -172,14 +172,14 @@ PLINTH = r'''/* ================= 長い白い台と、台の上(野田幸江の
 // 台の上の物 1 つずつに、その物がよく写っている実際の写真を割り当てる(タップ・Enter で出る)
 const PYC0=320/(PL.y1-PL.y0);
 const DAIOBJ=[
- {k:'mound',x:7,vy:150,w:.45,photo:'9293',label:'砂の山'},{k:'dish',x:5.9,vy:120,w:.2,photo:'9307',label:'ガラスの皿'},
+ {k:'mound',x:7,vy:150,w:.45,photo:'9293',label:'砂の山',cat:'a-4 土'},{k:'dish',x:5.9,vy:120,w:.2,photo:'9307',label:'ガラスの皿',cat:'水と植物の入った皿(作品リストとの対応は未確定)'},
  {k:'disc',x:8.6,vy:95,w:.17,photo:'9301',label:'丸い小片'},{k:'cube',x:9.3,vy:215,w:.09,photo:'9301',label:'白い小片'},
  {k:'patch',x:13.6,vy:205,w:.2,photo:'9308',label:'茶色の粉の四角'},{k:'chip',x:12.9,vy:250,w:.07,photo:'9301',label:'橙の小片'},
- {k:'seeds',x:15.4,vy:150,w:.45,photo:'9293',label:'白い針のような列'},{k:'cubes6',x:17.8,vy:120,w:.2,photo:'9293',label:'白い立方体'},
- {k:'block',x:19.2,vy:200,w:.17,photo:'9301',label:'黒い塊と、錆びた跡'},{k:'sandsq',x:SP.x,vy:160,w:.36,photo:'9301',label:'砂の四角と、並んだ種'},
- {k:'boulder',x:16.5,y:7.6,w:.36,up:1,photo:'9304',label:'大きな岩'},{k:'foil',x:6.4,y:7.7,w:.28,up:1,photo:'9293',label:'銀色の玉'},
- {k:'wool',x:14.2,y:7.65,w:.14,up:1,photo:'9301',label:'綿の玉'},{k:'stone1',x:9.8,y:7.3,w:.13,up:1,photo:'9301',label:'灰色の石'},
- {k:'sponge',x:18.6,y:7.35,w:.2,up:1,photo:'9304',label:'スポンジの塊'},{k:'wool',x:7.9,y:7.7,w:.13,up:1,photo:'9292',label:'綿の玉'}];
+ {k:'seeds',x:15.4,vy:150,w:.45,photo:'9293',label:'白い針のような列',cat:'種の作品のどれか(a-2 フヨウ種・a-3 ススキ種・a-7 雑草種・a-8 タンポポ種・a-13 翁草種 など)'},{k:'cubes6',x:17.8,vy:120,w:.2,photo:'9293',label:'白い立方体',cat:'Flower — 黄花コスモス・6面体 —(8 または 27)'},
+ {k:'block',x:19.2,vy:200,w:.17,photo:'9301',label:'黒い塊と、錆びた跡',cat:'a-6 鉄筋'},{k:'sandsq',x:SP.x,vy:160,w:.36,photo:'9301',label:'砂の四角と、並んだ種',cat:'31 田んぼ — 稲の根と米 —/ a-21 米粒'},
+ {k:'boulder',x:16.5,y:7.6,w:.36,up:1,photo:'9304',label:'大きな岩',cat:'20 なでる — ゆらゆら・綿毛と土と圧 —'},{k:'foil',x:6.4,y:7.7,w:.28,up:1,photo:'9293',label:'銀色の玉',cat:'白の凝縮 2026〜(①〜④のどれか)'},
+ {k:'wool',x:14.2,y:7.65,w:.14,up:1,photo:'9301',label:'綿の玉',cat:'a-9 ガマ・わた毛 / a-14 わた毛,土 のどちらか'},{k:'stone1',x:9.8,y:7.3,w:.13,up:1,photo:'9301',label:'灰色の石'},
+ {k:'sponge',x:18.6,y:7.35,w:.2,up:1,photo:'9304',label:'スポンジの塊',cat:'a-20 セイタカアワダチソウゼリー'},{k:'wool',x:7.9,y:7.7,w:.13,up:1,photo:'9292',label:'綿の玉',cat:'a-9 ガマ・わた毛 / a-14 わた毛,土 のどちらか'}];
 for(const o of DAIOBJ){if(o.y===undefined)o.y=PL.y0+o.vy/PYC0;}
 const topC=mkC(4096,320),topT=gl.createTexture();
 {const x=topC.getContext('2d'),r=rng(9272);x.fillStyle='#f3eedb';x.fillRect(0,0,4096,320);
@@ -292,5 +292,15 @@ out = re.sub(r'(<div class="hud" id="top"><a href="[^"]*">← 地図</a><b>)[^<]
 rep("const kick=()=>{if(!AU.A){startAudio();el('snd').textContent='♪ 足音: あり';}};",
     "const amb=new Audio('環境音.m4a');amb.loop=true;amb.volume=.6;\nconst kick=()=>{if(!AU.A){startAudio();el('snd').textContent='♪ 環境音・足音: あり';}if(AU.on)amb.play().catch(()=>{});};\nel('snd').addEventListener('click',()=>{amb.muted=!AU.on;if(AU.on)amb.play().catch(()=>{});});")
 rep('<script src="%E7%95%B0%E5%A4%89%E3%81%AE%E7%B4%A0.js"></script><script src="../../ghost/anomaly.js"></script>\n', '')
+# 作品リスト(9274・9275)との結びつき。台の物は cat、壁の写真は WC(写真名 → 作品リストの行)で出す。
+rep("lb.querySelector('p').textContent=o.label+'(実際の写真。クリックで閉じる)';lb.classList.add('on');}",
+    "lb.querySelector('p').textContent=o.label+(o.cat?' — 作品リスト(野田幸江)の候補:'+o.cat+(o.cat.indexOf('未確定')<0?'(見た目からの推測)':''):'')+'(実際の写真。クリックで閉じる)';lb.classList.add('on');}")
+rep("const tx=T[center.src],lb=el('lb');",
+    "const tx=T[center.src],lb=el('lb');const wc=WC[center.src.split('/').pop()];")
+WC = json.loads((DST / '作品リスト対応.json').read_text(encoding='utf-8')) if (DST / '作品リスト対応.json').exists() else {}
+rep("const BOARDV=", "const WC=" + json.dumps(WC, ensure_ascii=False) + ";\nconst BOARDV=")
+# 壁の写真の拡大時: 作品リストの行を、題の欄に出す
+rep("lb.querySelector('p').textContent='クリックで閉じる';lb.classList.add('on');}\nel('lb').addEventListener('click'",
+    "lb.querySelector('p').textContent=(wc?wc+'(作品リストより)':'クリックで閉じる');lb.classList.add('on');}\nel('lb').addEventListener('click'")
 (DST / '迷宮.html').write_text(out, encoding='utf-8')
 print(len(out), 'bytes')
