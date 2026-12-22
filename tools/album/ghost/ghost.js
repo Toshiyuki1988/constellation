@@ -282,7 +282,8 @@
     }
     fetchTraces().then(async () => {
       try {
-        const res = await fetch('/visit', {method: 'POST', body: '{}'});
+        const room = decodeURIComponent(location.pathname).endsWith('/迷宮.html');
+        const res = await fetch('/visit', {method: 'POST', body: JSON.stringify({announce: room})});
         if (!(await res.json()).fresh) return;
         await fetchTraces();
         const text = 'ねえ、誰か来たみたい。どこかの作品の前に、何か残ってるよ。';

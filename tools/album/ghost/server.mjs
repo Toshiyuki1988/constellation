@@ -139,8 +139,12 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/traces') return reply(res)(200, {traces: visitors.of(url.searchParams.get('id'))});
   if (req.method === 'POST' && url.pathname === '/visit') {  // 1 日 1 回の訪問者。書き終わるまで返事を待たせる
     if (req.headers.origin !== `http://${req.headers.host}`) return reply(res)(403, {error: '受け付けません'});
-    req.resume();
-    visitors.daily().then((fresh) => { if (res.destroyed) return; reply(res)(200, {fresh}); if (fresh) visitors.told(); }, () => reply(res)(200, {fresh: false}));
+    let body = '';  // 知らせを受け取るのはマップ部屋だけ(announce)。地図などは、感想を書いてもらうだけ
+    req.on('data', (d) => { if (body.length < 200) body += d; });
+    req.on('end', () => {
+      const room = body.includes('"announce":true');
+      visitors.daily().then((fresh) => { if (res.destroyed) return; reply(res)(200, {fresh: room && fresh}); if (room && fresh) visitors.told(); }, () => reply(res)(200, {fresh: false}));
+    });
     return;
   }
   if (req.method === 'POST' && url.pathname === '/anomaly-log') {  // 異変の記録(あとで観察する)。展覧会フォルダに追記するだけ
