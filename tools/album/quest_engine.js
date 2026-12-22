@@ -8,7 +8,7 @@ const CFG=__CFG__;
 const st=document.createElement('style');st.textContent=`#quest{position:fixed;left:14px;top:64px;width:min(270px,70vw);background:#000a;border:1px solid #fff3;border-radius:8px;padding:8px 12px;z-index:5;color:#eee;font-family:'Yu Gothic','Hiragino Sans',sans-serif;text-shadow:0 1px 3px #000}
 #quest .qs{display:flex;gap:8px;font-size:12px;color:#8a806a}#quest .qs span.on{color:#ffe9a8;font-weight:600}#quest .qs span.done{color:#9fcf9a}#quest .qs span.done::before{content:'✓ '}
 #quest p{margin:6px 0;font-size:13px;line-height:1.5;color:#eadcc0}#quest .qb{display:flex;gap:8px}#quest button{background:#0007;color:#f0d9a8;border:1px solid #fff4;border-radius:14px;padding:3px 11px;font-size:12px;cursor:pointer}
-#quest.fin{opacity:.55}#qwhisper{position:fixed;left:30px;bottom:150px;max-width:240px;background:#fffffff0;color:#222;font:13px/1.5 system-ui,sans-serif;padding:7px 12px;border-radius:14px;opacity:0;transition:opacity .5s;z-index:6;pointer-events:none}`;
+#quest.fin{opacity:.55}#qwhisper{position:fixed;left:30px;bottom:150px;max-width:280px;background:#fffffff5;color:#222;font:14px/1.55 system-ui,sans-serif;padding:9px 14px;border-radius:14px;box-shadow:0 2px 14px #0007;opacity:0;transition:opacity .3s;z-index:60;pointer-events:none}`;
 document.head.appendChild(st);
 const root=document.createElement('div');root.id='quest';root.innerHTML='<div class="qs"><span data-s="0">① 見る</span><span data-s="1">② 読む</span><span data-s="2">③ 気づく</span></div><p id="qt"></p><div class="qb"><button id="qgo"></button><button id="qsnd">♪ しるべ: あり</button></div>';document.body.appendChild(root);
 const wh=document.createElement('div');wh.id='qwhisper';document.body.appendChild(wh);
@@ -17,7 +17,7 @@ const $=id=>document.getElementById(id);
 // ---- 収集型(異変を見つけるクエスト): 遭遇(視界に入った)→ 幽霊のコメント → 1つ達成。3段のクエストの代わりに使う ----
 if(CFG.collect){
  const C=CFG.collect,ids=C.ids,found=new Set(),NONE=CFG.none||[];let waitT=performance.now(),noneN=0,fin=false,lastClose=0;
- let wT2=0;const whisper=(tx,ms)=>{wh.textContent=tx;wh.style.opacity=1;clearTimeout(wT2);wT2=setTimeout(()=>{wh.style.opacity=0;},ms||7000);}; // 下の共通の whisper は、この後ろで定義されるので、ここで使えない(定義前に呼ぶと落ちる)
+ let wT2=0;const whisper=(tx,ms)=>{wh.textContent=tx;wh.style.opacity=1;clearTimeout(wT2);wT2=setTimeout(()=>{wh.style.opacity=0;},(ms||7000)+2500);}; // 下の共通の whisper は、この後ろで定義されるので、ここで使えない(定義前に呼ぶと落ちる)
  window.ANOM_QUEST=true;window.ANOM_EXCLUDE=C.exclude||[];window.ANOM_FOUND=found;
  root.innerHTML='<div class="qs"><span class="on">異変を見つけよう　<b id="qn"></b></span></div><p id="qt"></p><div id="ql" style="display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:12px;color:#8a806a"></div>';
  const ui=()=>{$('qn').textContent=found.size+' / '+ids.length;
