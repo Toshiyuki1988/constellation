@@ -79,7 +79,7 @@ const ZG=Array.from({length:MH},(_,y)=>Array.from({length:MW},(_,x)=>zoneOf[y][x
  while(q.length){const[x,y]=q.shift();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<MW&&Y<MH&&!ZG[Y][X]){ZG[Y][X]=ZG[y][x];q.push([X,Y]);}}}}
 const LAMP={x:-99,y:-99};
 const PL={x0:5,x1:20.5,y0:7.1,y1:7.9,h:.3};          // 長い白い台(ウレタン)
-const SP={x:11.9,y:7.5};                                // 台の上の砂の四角(ここに芽が出る)
+const SP={x:7.13,y:7.62};                                // 台の上の砂の四角(ここに芽が出る)
 const PSEG=PSEGLIST;
 const nameOf=s=>decodeURIComponent((s||'').split('/').pop());
 
@@ -172,14 +172,14 @@ PLINTH = r'''/* ================= 長い白い台と、台の上(野田幸江の
 // 台の上の物 1 つずつに、その物がよく写っている実際の写真を割り当てる(タップ・Enter で出る)
 const PYC0=320/(PL.y1-PL.y0);
 const DAIOBJ=[
- {k:'mound',x:7,vy:150,w:.45,photo:'9293',label:'砂の山',cat:'a-4 土'},{k:'dish',x:5.9,vy:120,w:.2,photo:'9307',label:'ガラスの皿',cat:'水と植物の入った皿(作品リストとの対応は未確定)'},
+ {k:'mound',x:11.41,vy:154,w:.45,photo:'9293',label:'砂の山',cat:'a-4 土(隣に 6 チューリップのめしべ)'},{k:'dish',x:5.9,vy:120,w:.2,photo:'9307',label:'ガラスの皿',cat:'水と植物の入った皿(作品リストとの対応は未確定)'},
  {k:'disc',x:8.6,vy:95,w:.17,photo:'9301',label:'丸い小片'},{k:'cube',x:9.3,vy:215,w:.09,photo:'9301',label:'白い小片'},
  {k:'patch',x:13.6,vy:205,w:.2,photo:'9308',label:'茶色の粉の四角'},{k:'chip',x:12.9,vy:250,w:.07,photo:'9301',label:'橙の小片'},
- {k:'seeds',x:15.4,vy:150,w:.45,photo:'9293',label:'白い針のような列',cat:'種の作品のどれか(a-2 フヨウ種・a-3 ススキ種・a-7 雑草種・a-8 タンポポ種・a-13 翁草種 など)'},{k:'cubes6',x:17.8,vy:120,w:.2,photo:'9293',label:'白い立方体',cat:'Flower — 黄花コスモス・6面体 —(8 または 27)'},
- {k:'block',x:19.2,vy:200,w:.17,photo:'9301',label:'黒い塊と、錆びた跡',cat:'a-6 鉄筋'},{k:'sandsq',x:SP.x,vy:160,w:.36,photo:'9301',label:'砂の四角と、並んだ種',cat:'31 田んぼ — 稲の根と米 —/ a-21 米粒'},
- {k:'boulder',x:16.5,y:7.6,w:.36,up:1,photo:'9304',label:'大きな岩',cat:'20 なでる — ゆらゆら・綿毛と土と圧 —'},{k:'foil',x:6.4,y:7.7,w:.28,up:1,photo:'9293',label:'銀色の玉',cat:'白の凝縮 2026〜(①〜④のどれか)'},
- {k:'wool',x:14.2,y:7.65,w:.14,up:1,photo:'9301',label:'綿の玉',cat:'a-9 ガマ・わた毛 / a-14 わた毛,土 のどちらか'},{k:'stone1',x:9.8,y:7.3,w:.13,up:1,photo:'9301',label:'灰色の石'},
- {k:'sponge',x:18.6,y:7.35,w:.2,up:1,photo:'9304',label:'スポンジの塊',cat:'a-20 セイタカアワダチソウゼリー'},{k:'wool',x:7.9,y:7.7,w:.13,up:1,photo:'9292',label:'綿の玉',cat:'a-9 ガマ・わた毛 / a-14 わた毛,土 のどちらか'}];
+ {k:'seeds',x:15.4,vy:150,w:.45,photo:'9293',label:'白い針のような列',cat:'種の作品のどれか(a-2 フヨウ種・a-3 ススキ種・a-7 雑草種・a-8 タンポポ種・a-13 翁草種 など)'},{k:'cubes6',x:10.05,vy:219,w:.2,photo:'9293',label:'白い立方体',cat:'28 田んぼ — 米のキューブ —'},
+ {k:'block',x:14.19,vy:97,w:.17,photo:'9301',label:'黒い塊と、錆びた跡',cat:'a-6 鉄筋'},{k:'sandsq',x:SP.x,vy:206,w:.36,photo:'9301',label:'砂の四角と、並んだ種',cat:'30 蜘蛛の糸とサツキ / 31 田んぼ — 稲の根と米 — / a-21 米粒'},
+ {k:'boulder',x:17.34,y:7.66,w:.36,up:1,photo:'9304',label:'大きな岩',cat:'20 なでる — ゆらゆら・綿毛と土と圧 —'},{k:'foil',x:12.73,y:7.26,w:.28,up:1,photo:'9293',label:'銀色の玉',cat:'7 白の凝縮 2026〜 ③'},
+ {k:'wool',x:6.12,y:7.62,w:.14,up:1,photo:'9301',label:'綿の玉',cat:'32 白の凝縮 2026〜 ①'},{k:'stone1',x:9.8,y:7.3,w:.13,up:1,photo:'9301',label:'灰色の石'},
+ {k:'sponge',x:18.93,y:7.3,w:.2,up:1,photo:'9304',label:'灰色の四角い塊',cat:'11 田んぼ — 稲の根・スクエア手織り —'},{k:'wool',x:7.9,y:7.7,w:.13,up:1,photo:'9292',label:'綿の玉',cat:'対応未確定(a-9 ガマ・わた毛 など)'}];
 for(const o of DAIOBJ){if(o.y===undefined)o.y=PL.y0+o.vy/PYC0;}
 const topC=mkC(4096,320),topT=gl.createTexture();
 {const x=topC.getContext('2d'),r=rng(9272);x.fillStyle='#f3eedb';x.fillRect(0,0,4096,320);
