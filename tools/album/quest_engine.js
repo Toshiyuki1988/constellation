@@ -84,7 +84,7 @@ new MutationObserver(()=>{const on=lb.classList.contains('on');
 window.ANOM_ON_START=a=>{waitT=performance.now();if(a&&a.ev&&a.ev.carrier==='speak')return;anomSeen++;};
 // 旧方式の展(レボハン): 異変が始まっただけでなく、実際に見えた(遭遇した)時に、3段目を終える
 if(CFG.s3.kind==='anomaly'){window.ANOM_SEEN_TRACK=true;window.ANOM_ON_FOUND=a=>{if(a&&a.ev&&a.ev.carrier==='speak')return;anomFound++;if(step===2)setTimeout(done,2500);};}
-if(CFG.s3.kind==='flag')setInterval(()=>{try{if(step===2&&found)done();}catch(e){}},700);
+if(CFG.s3.kind==='flag')setInterval(()=>{try{if(step===2&&((typeof found!=='undefined'&&found)||window.CUSTOM_FOUND))done();}catch(e){}},700);
 $('qgo').addEventListener('click',go);
 $('qsnd').addEventListener('click',()=>{beacon=!beacon;$('qsnd').textContent=beacon?'♪ しるべ: あり':'♪ しるべ: なし';});
 setInterval(()=>{if(step>=3||document.hidden||$('lb').classList.contains('on'))return;if(step===2&&CFG.s3.kind==='anomaly')return;if(performance.now()-lastAct<70000)return;remN++;say('rem'+remN,CFG.hint[step]+'(左上の枠の「'+CFG.go[step]+'」でも行けるよ)');},15000);

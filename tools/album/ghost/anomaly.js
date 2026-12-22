@@ -283,7 +283,7 @@
       if (ov.width !== w || ov.height !== h) { ov.width = w; ov.height = h; }
       og.setTransform(q, 0, 0, q, 0, 0); og.clearRect(0, 0, innerWidth, innerHeight);
       if (!M.snd.on()) { /* 音が出ない間も、見た目の出来事は続ける */ }
-      if (!window.ANOM_QUEST && !pend && !A.some((a) => a.t >= 0) && now >= nextAt - DIR.omen[0]) { pend = choose(now); if (!pend) schedule(now); }
+      if (!window.ANOM_OFF && !window.ANOM_QUEST && !pend && !A.some((a) => a.t >= 0) && now >= nextAt - DIR.omen[0]) { pend = choose(now); if (!pend) schedule(now); }
       if (pend) {
         omen(pend, now);
         if (now >= pend.at) {

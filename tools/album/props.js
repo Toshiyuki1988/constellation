@@ -1,15 +1,31 @@
 /* props.js — ClaudeBlender の小物(.json + .bin + .jpg)を迷宮に置く部品。コードだけ(画像・成果物は含めない)。
    迷宮ページの drawWorld の最後で PROPS.draw(now,vp,eye) を呼ぶ。座標は迷宮の格子(1 マス=約 3.2 m。WH=1,EYE=.5)。
-   def: {dir:'小物/名前', x, z, rot(Yまわり,rad), s(m→マス, 既定 .31), y, tint:[r,g,b], visible:()=>bool, rotZ:(now)=>rad(軸まわりの回転。葉のめくり用)} */
+   def: {dir:'小物/名前', x, z, rot(Yまわり,rad), s(m→マス, 既定 .31), y, tint:[r,g,b], visible:()=>bool, rotZ:(now)=>rad(軸まわりの回転。葉のめくり用), ghost:(now)=>0..1(幽霊として半透明に描く。縁が光り、ゆらぎ、走査線のように現れる。値が濃さ)} */
 (function () {
   const LIST = [];
-  let prog = null, G = null;
+  let prog = null, gprog = null, G = null;
   const H3 = '#version 300 es\nprecision highp float;\n';
   function makeProg(g) {
     const mk = (ty, src) => { const s = g.createShader(ty); g.shaderSource(s, src); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(s)); return s; };
     const p = g.createProgram();
     g.attachShader(p, mk(g.VERTEX_SHADER, H3 + 'in vec3 aPos;in vec3 aNrm;in vec2 aUv;uniform mat4 uVP,uM;out vec2 vUv;out vec3 vW;void main(){vec4 w=uM*vec4(aPos,1.);vW=w.xyz;vUv=aUv;gl_Position=uVP*w;}'));
     g.attachShader(p, mk(g.FRAGMENT_SHADER, H3 + 'in vec2 vUv;in vec3 vW;uniform sampler2D uTex;uniform vec3 uEye,uFogC,uTint;uniform float uFogD;out vec4 o;void main(){vec3 c=texture(uTex,vUv).rgb*uTint;float d=distance(uEye,vW);float fa=clamp(d/uFogD,0.,.9);o=vec4(mix(c,uFogC,fa),1.);}'));
+    g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p));
+    return p;
+  }
+  // 幽霊: 半透明、縁(視線に斜めの面)が光る、ゆらぐ、下から走査線のように現れる。色は元の質感を薄い青白い方へ寄せる
+  function makeGhostProg(g) {
+    const mk = (ty, src) => { const s = g.createShader(ty); g.shaderSource(s, src); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(s)); return s; };
+    const p = g.createProgram();
+    g.attachShader(p, mk(g.VERTEX_SHADER, H3 + 'in vec3 aPos;in vec3 aNrm;in vec2 aUv;uniform mat4 uVP,uM;out vec2 vUv;out vec3 vW;out vec3 vN;void main(){vec4 w=uM*vec4(aPos,1.);vW=w.xyz;vN=mat3(uM)*aNrm;vUv=aUv;gl_Position=uVP*w;}'));
+    g.attachShader(p, mk(g.FRAGMENT_SHADER, H3 + 'in vec2 vUv;in vec3 vW;in vec3 vN;uniform sampler2D uTex;uniform vec3 uEye,uFogC;uniform float uFogD,uA,uT;out vec4 o;' +
+      'float h(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}' +
+      'void main(){vec3 n=normalize(vN),v=normalize(uEye-vW);float fr=pow(1.-abs(dot(n,v)),2.2);' +
+      'vec3 base=texture(uTex,vUv).rgb;vec3 c=mix(base,vec3(.72,.86,1.),.55)+vec3(.35,.5,.65)*fr;' +
+      'float wob=.88+.12*sin(uT*.0042+vW.y*14.)+.05*sin(uT*.011+vW.x*9.);' +
+      'float scan=smoothstep(.0,.12,fract(vW.y*7.-uT*.0007))*.35+.65;' +   // 走査線がゆっくり昇る
+      'float a=uA*(.16+.62*fr)*wob*scan;a*=.7+.3*h(floor(vW.xz*50.)+floor(uT*.012));' +   // 粒のちらつき
+      'float d=distance(uEye,vW);c=mix(c,uFogC,min(.8,d/uFogD));o=vec4(c,clamp(a,0.,.92));}'));
     g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p));
     return p;
   }
@@ -39,11 +55,34 @@
     list: LIST,
     add(def) { LIST.push(def); if (G) load(G, def).catch((e) => console.warn('prop', def.dir, e)); return def; },
     init(g) { G = g; prog = makeProg(g); for (const d of LIST) load(g, d).catch((e) => console.warn('prop', d.dir, e)); },
-    draw(g, now, vp, eye, fogOf) {
+    draw(g, now, vp, eye, fogOf) { this.drawSolid(g, now, vp, eye, fogOf); this.drawGhost(g, now, vp, eye, fogOf); },
+    drawGhost(g, now, vp, eye, fogOf) {
+      if (!G || !LIST.some((d) => d.ghost && d._g)) return;
+      if (!gprog) gprog = makeGhostProg(g);
+      g.activeTexture(g.TEXTURE0);
+      const U = (n) => g.getUniformLocation(gprog, n);
+      g.useProgram(gprog); g.uniformMatrix4fv(U('uVP'), false, vp); g.uniform3f(U('uEye'), eye[0], eye[1], eye[2]); g.uniform1i(U('uTex'), 0); g.uniform1f(U('uT'), now);
+      g.enable(g.BLEND); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false);
+      for (const d of LIST) {
+        if (!d._g || !d.ghost) continue;
+        const a = d.ghost(now); if (!(a > .004) || (d.visible && !d.visible(now))) continue;
+        const f = fogOf(d.x, d.z);
+        g.uniform3fv(U('uFogC'), f.c); g.uniform1f(U('uFogD'), f.d); g.uniform1f(U('uA'), a);
+        g.uniformMatrix4fv(U('uM'), false, model(d, now));
+        g.bindBuffer(g.ARRAY_BUFFER, d._g.vbo); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, d._g.ibo);
+        for (let i = 0; i < 4; i++) g.disableVertexAttribArray(i);
+        const at = (n, sz, off) => { const l = g.getAttribLocation(gprog, n); if (l < 0) return; g.enableVertexAttribArray(l); g.vertexAttribPointer(l, sz, g.FLOAT, false, 32, off); };
+        at('aPos', 3, 0); at('aNrm', 3, 12); at('aUv', 2, 24);
+        g.bindTexture(g.TEXTURE_2D, d._g.tex); g.drawElements(g.TRIANGLES, d._g.n, g.UNSIGNED_INT, 0);
+      }
+      g.depthMask(true); g.disable(g.BLEND);
+    },
+    drawSolid(g, now, vp, eye, fogOf) {
       if (!prog) return;
+      g.activeTexture(g.TEXTURE0);
       let used = false;
       for (const d of LIST) {
-        if (!d._g || (d.visible && !d.visible(now))) continue;
+        if (!d._g || d.ghost || (d.visible && !d.visible(now))) continue;
         if (!used) { g.useProgram(prog); used = true; g.uniformMatrix4fv(g.getUniformLocation(prog, 'uVP'), false, vp); g.uniform3f(g.getUniformLocation(prog, 'uEye'), eye[0], eye[1], eye[2]); g.uniform1i(g.getUniformLocation(prog, 'uTex'), 0); g.activeTexture(g.TEXTURE0); }
         const f = fogOf(d.x, d.z), t = d.tint || [1, 1, 1];
         g.uniform3fv(g.getUniformLocation(prog, 'uFogC'), f.c); g.uniform1f(g.getUniformLocation(prog, 'uFogD'), f.d); g.uniform3f(g.getUniformLocation(prog, 'uTint'), t[0], t[1], t[2]);
