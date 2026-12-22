@@ -17,6 +17,7 @@ const $=id=>document.getElementById(id);
 // ---- 収集型(異変を見つけるクエスト): 遭遇(視界に入った)→ 幽霊のコメント → 1つ達成。3段のクエストの代わりに使う ----
 if(CFG.collect){
  const C=CFG.collect,ids=C.ids,found=new Set(),NONE=CFG.none||[];let waitT=performance.now(),noneN=0,fin=false,lastClose=0;
+ let wT2=0;const whisper=(tx,ms)=>{wh.textContent=tx;wh.style.opacity=1;clearTimeout(wT2);wT2=setTimeout(()=>{wh.style.opacity=0;},ms||7000);}; // 下の共通の whisper は、この後ろで定義されるので、ここで使えない(定義前に呼ぶと落ちる)
  window.ANOM_QUEST=true;window.ANOM_EXCLUDE=C.exclude||[];window.ANOM_FOUND=found;
  root.innerHTML='<div class="qs"><span class="on">異変を見つけよう　<b id="qn"></b></span></div><p id="qt"></p><div id="ql" style="display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:12px;color:#8a806a"></div>';
  const ui=()=>{$('qn').textContent=found.size+' / '+ids.length;
@@ -28,7 +29,15 @@ if(CFG.collect){
  const lbx=$('lb');let openF=null,openT=0;const READ_MS=5000; // 小窓を、この時間以上開いていた(読んで見た)時だけ、異変が始まる
  new MutationObserver(()=>{const on=lbx.classList.contains('on');
   if(on&&!openF){const im=lbx.querySelector('img'),m=(decodeURIComponent(im&&im.src||'').match(/(IMG_[^/]*?\.jpe?g)/i)||[])[1];openF=m||'?';openT=performance.now();}
-  else if(!on&&openF){const f=openF,read=performance.now()-openT>=READ_MS;openF=null;lastClose=performance.now();if(read)setTimeout(()=>{for(const id of (trig()[f]||[]))if(!found.has(id)&&window.ANOM_TRIGGER&&window.ANOM_TRIGGER(id))break;},400);}}).observe(lbx,{attributes:true,attributeFilter:['class']});
+  else if(!on&&openF){const f=openF,read=performance.now()-openT>=READ_MS;openF=null;lastClose=performance.now();if(read)setTimeout(()=>{
+    const mine=(trig()[f]||[]).filter(id=>!found.has(id));let started=false;
+    for(const id of mine)if(window.ANOM_TRIGGER&&window.ANOM_TRIGGER(id)){started=true;break;}
+    if(started||fin)return;
+    // 何も起きなかった時も、幽霊が一言返す(黙ったままだと、壊れているように見えるため)
+    if(mine.length){whisper('いまは、ほかのことが起きているみたい。少し待って、また開いてみて。',6000);return;}
+    const its=(window.MAZE&&MAZE.items)||[];let near=1e9;
+    for(const g in trig()){if(!trig()[g].some(id=>!found.has(id)))continue;const it=its.find(i=>base(i.img)===g);if(it)near=Math.min(near,Math.hypot(it.x-px,it.y-py));}
+    whisper(near<8?'この作品は、静かだね。…でも、近くの作品が、気になるよ。':'この作品は、静かだね。ほかの作品も、開いてみよう。',6500);},400);}}).observe(lbx,{attributes:true,attributeFilter:['class']});
  window.ANOM_ON_START=()=>{waitT=performance.now();};
  window.ANOM_ON_FOUND=a=>{const id=a&&a.ev&&a.ev.id;if(!ids.includes(id)||found.has(id))return;found.add(id);waitT=performance.now();noneN=0;ui();
   if(found.size===ids.length){fin=true;ui();setTimeout(()=>whisper(C.final,8000),6500);}};
