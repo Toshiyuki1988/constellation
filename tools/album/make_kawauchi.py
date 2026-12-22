@@ -67,13 +67,15 @@ const P=n=>'縮小/IMG_'+n+'.jpg';
 const IM={};
 const DAI=['sandsq','wool','stone1','disc','cube','chip','block','mound','cubes6','foil','seeds','boulder','sponge','dish','patch',__EXTRAK__];
 await Promise.all([...SEQ.map(s=>s.src),...DAI.map(k=>'台/'+k+'.png')].map(async s=>{IM[s]=await loadImg(s);}));
-const MW=30,MH=16;
+const MW=30,MH=26;
 const g=Array.from({length:MH},()=>Array(MW).fill(1));
 const zoneOf=Array.from({length:MH},()=>Array(MW).fill(''));
 const carve=(z,a,b,c,d)=>{for(let y=b;y<=d;y++)for(let x=a;x<=c;x++){g[y][x]=0;zoneOf[y][x]=z;}};
 carve('A',2,4,23,10);        // 大広間(スレートの床・白い壁)
 carve('F',10,11,13,14);      // 入口の小廊下(解説板)
 carve('B',24,7,24,7);carve('B',25,5,28,9); // 奥の部屋(映像と壁の作品)
+carve('B',27,10,27,11);       // 奥の部屋の南の壁の扉(開け放ってある)
+carve('G',16,12,28,24);       // 庭(創作。会場にない区画)
 const ZG=Array.from({length:MH},(_,y)=>Array.from({length:MW},(_,x)=>zoneOf[y][x]));
 {const q=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(ZG[y][x])q.push([x,y]);
  while(q.length){const[x,y]=q.shift();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<MW&&Y<MH&&!ZG[Y][X]){ZG[Y][X]=ZG[y][x];q.push([X,Y]);}}}}
@@ -123,8 +125,31 @@ faceTile.set(key(14,12,'W'),boardTile(P(BOARDS[2])));faceTile.set(key(14,13,'W')
 faceTile.set(key(14,12,'W'),photoTile('図鑑.svg',1,'F',true));   // 図鑑(野田幸江の作品リストの描き直し、タップで作品の説明)。9274 の板を上書きする
 hang(25,4,'S',ALC[0],'B',true);hang(27,4,'S',ALC[1],'B',true);hang(29,6,'W',ALC[2],'B',true);hang(29,8,'W',ALC[3],'B',true);
 hang(26,10,'N',ALC[4],'B');hang(28,10,'N',ALC[5],'B',true);
+/* ---------- 庭(創作)の壁。faceTile には入れない(作品の点・高画質化・クエストが拾わないように) ---------- */
+const GCOL={S:'#ece8de',E:'#8a6a48',N:'#3f6a3a',W:'#8b7350'},gcache={};   // 北の外壁(漆喰)・西の土手・南の生垣・東の畦(いまは単色。後で絵にする)
+function gardenFlat(f){if(gcache[f])return gcache[f];const c=mkC(TS,TS),x=c.getContext('2d');x.scale(S,S);x.fillStyle=GCOL[f];x.fillRect(0,0,256,256);
+ x.fillStyle='#00000012';x.fillRect(0,236,256,20);const r=rng(5000+f.charCodeAt(0));for(let i=0;i<260;i++){x.fillStyle=r()<.5?'#00000010':'#ffffff14';x.fillRect(r()*256,r()*256,1+r()*5,1+r()*3);}
+ return gcache[f]={c,h:1};}
+function signTile(){if(gcache.sign)return gcache.sign;const c=mkC(TS,TS),x=c.getContext('2d');x.scale(S,S);x.fillStyle=GCOL.S;x.fillRect(0,0,256,256);
+ framed(x,.86,(a,b,w,hh)=>{x.fillStyle='#fffefa';x.fillRect(a,b,w,hh);x.strokeStyle='#777';x.lineWidth=1;x.strokeRect(a+.5,b+.5,w-1,hh-1);
+  const F='"Yu Gothic","Hiragino Sans",sans-serif';x.fillStyle='#1c1c1c';x.textBaseline='top';x.font='bold 11px '+F;let y=b+8;const L=a+8,W=w-16;
+  for(const t of wrap(x,'庭(創作)',W)){x.fillText(t,L,y);y+=14;}y+=4;x.font='8px '+F;
+  for(const t of wrap(x,'会場にない区画。展示の素材と言葉から作った、もう一つの作品世界です。',W)){x.fillText(t,L,y);y+=10;}});
+ return gcache.sign={c,h:1};}
+function doorTile(){if(gcache.door)return gcache.door;const c=mkC(TS,TS),x=c.getContext('2d');x.scale(S,S);x.fillStyle='#e8e5da';x.fillRect(0,0,256,256);
+ x.shadowColor='#0004';x.shadowBlur=8;x.fillStyle='#f8f7f2';x.fillRect(70,14,116,236);x.shadowColor='transparent';   // 内側へ開け放った、白い扉の板
+ x.fillStyle='#00000018';x.fillRect(66,14,4,236);x.strokeStyle='#00000022';x.strokeRect(82,28,92,96);x.strokeRect(82,140,92,96);
+ x.fillStyle='#b8964a';x.beginPath();x.arc(172,138,6,0,6.283);x.fill();                                          // 真鍮の取っ手
+ return gcache.door={c,h:1};}
+function gardenTile(mx,my,f){
+ if(mx===26&&my===10&&f==='E')return doorTile();
+ const d=DIRS.find(o=>o[0]===f),nx=mx+d[1],ny=my+d[2];
+ if(!(ny>=0&&nx>=0&&ny<MH&&nx<MW)||zoneOf[ny][nx]!=='G')return null;
+ if(mx===28&&my===11&&f==='S')return signTile();
+ return gardenFlat(f);}
 function getTile(mx,my,f){
  const t=faceTile.get(key(mx,my,f));if(t)return t;
+ const gt=gardenTile(mx,my,f);if(gt)return gt;
  const d=DIRS.find(o=>o[0]===f);return PLAIN[ZG[my+d[2]][mx+d[1]]]||PLAIN.A;}
 
 '''
@@ -158,12 +183,12 @@ def set_out(start, new):
     idx = [i for i, l in enumerate(out_lines) if l.startswith(start)]
     assert len(idx) == 1, (start, len(idx))
     out_lines[idx[0]] = new
-set_out('const FOGC=', "const FOGC=[[236,236,232],[52,50,72],[236,236,232],[236,236,232],[226,226,220]].flatMap(a=>a.map(v=>v/255)),FOGD=[26,10,26,26,18];")
-set_out('const vec3 TOP[5]', "const vec3 TOP[5]=vec3[5](vec3(240.,240.,236.),vec3(60.,58.,84.),vec3(240.,240.,236.),vec3(240.,240.,236.),vec3(230.,230.,224.));")
-set_out('const vec3 HOR[5]', "const vec3 HOR[5]=vec3[5](vec3(240.,240.,236.),vec3(60.,58.,84.),vec3(240.,240.,236.),vec3(240.,240.,236.),vec3(230.,230.,224.));")
+set_out('const FOGC=', "const FOGC=[[236,236,232],[52,50,72],[236,236,232],[236,236,232],[226,226,220],[222,230,224]].flatMap(a=>a.map(v=>v/255)),FOGD=[26,10,26,26,18,22];")
+set_out('const vec3 TOP[5]', "const vec3 TOP[5]=vec3[5](vec3(240.,240.,236.),vec3(60.,58.,84.),vec3(240.,240.,236.),vec3(110.,165.,225.),vec3(230.,230.,224.));")
+set_out('const vec3 HOR[5]', "const vec3 HOR[5]=vec3[5](vec3(240.,240.,236.),vec3(60.,58.,84.),vec3(240.,240.,236.),vec3(220.,232.,240.),vec3(230.,230.,224.));")
 idx = [i for i, l in enumerate(out_lines) if l.startswith('H3+`in vec3 vW;uniform sampler2D uZone;`+FOGU+`out vec4 o;void main(){float zv=')]
 assert len(idx) == 1
-out_lines[idx[0]] = "H3+`in vec3 vW;uniform sampler2D uZone;`+FOGU+`out vec4 o;void main(){float d=distance(uEye,vW);vec3 c=mix(vec3(244.,244.,240.),vec3(70.,68.,92.),step(24.5,vW.x)*step(4.,vW.z)*step(vW.z,10.))/255.;o=vec4(mix(c,uFogC[0],min(.92,d/16.)),1.);}`);"
+out_lines[idx[0]] = "H3+`in vec3 vW;uniform sampler2D uZone;`+FOGU+`out vec4 o;void main(){if(vW.x>15.&&vW.z>12.)discard;float d=distance(uEye,vW);vec3 c=mix(vec3(244.,244.,240.),vec3(70.,68.,92.),step(24.5,vW.x)*step(4.,vW.z)*step(vW.z,12.))/255.;o=vec4(mix(c,uFogC[0],min(.92,d/16.)),1.);}`);"
 out = '\n'.join(out_lines)
 
 FLOOR = r'''const P_FLOOR=prog(H3+`in vec3 aPos;uniform mat4 uVP;out vec3 vW;void main(){vW=aPos;gl_Position=uVP*vec4(aPos,1.);}`,
@@ -176,8 +201,10 @@ void main(){float fx=vW.x,fy=vW.z;float zv=texture(uZone,vec2(fx/MWF,fy/MHF)).r*
  col=mix(col,vec3(18.,22.,30.),max(ln(q.x,.045),ln(q.y,.045))*.85);
  col+=vec3(10.,12.,16.)*h1(floor(q.x*5.)+floor(q.y*5.)*13.);
  if(zi==1)col*=.7; if(zi==4)col=mix(col,vec3(70.,72.,80.),.25);
+ if(zi==1&&fx>26.&&fx<29.&&fy>10.)col=mix(col,vec3(236.,232.,214.),smoothstep(10.,12.,fy)*.4); // 扉の先から差す光
+ if(zi==5){float n1=h1(floor(fx*7.)+floor(fy*7.)*41.),n2=h1(floor(fx*23.)+floor(fy*23.)*57.);col=mix(vec3(118.,96.,68.),vec3(138.,114.,82.),n1*.7+n2*.3);} // 庭の土
  col/=255.;float d=distance(uEye,vW);o=vec4(mix(col,uFogC[zi],min(.9,d/uFogD[zi])),1.);}`);
-'''.replace('MWF', '30.').replace('MHF', '16.')
+'''.replace('MWF', '30.').replace('MHF', '26.')
 out = '\n'.join(out_lines)
 cut('const P_FLOOR=prog(', 'const P_SKY=prog(', FLOOR)
 
@@ -302,7 +329,10 @@ out_lines[idx[0]] = (" {let tn=-1e9,tf=1e9;const o=[px,py],dv=[rx,ry],lo=[PL.x0,
   "if(hit&&tn<=tf&&tn>.05&&tn<perp&&tn<3.4){const hx=px+rx*tn;res={src:PSEG[Math.max(0,Math.min(PSEG.length-1,Math.floor((hx-PL.x0)/(PL.x1-PL.x0)*PSEG.length)))],perp:tn};}}")
 out_lines[idx[0]] = ' '  # 台の写真は、物ごとに pickDai で選ぶ(区間ごとではない)
 out = '\n'.join(out_lines)
-rep("const WH=1,EYE=.5,ZI=", "let EYE=.5,eyeT=.5;const WH=1,ZI=")   # 目の高さを変えられる(背伸び・しゃがむ)
+rep("const WH=1,EYE=.5,ZI=", "let EYE=.5,eyeT=.5;const WH=1,ZI=")
+rep("ZI={A:0,B:1,C:2,D:3,F:4}", "ZI={A:0,B:1,C:2,D:3,F:4,G:5}")
+rep("uniform vec3 uFogC[5];uniform float uFogD[5];", "uniform vec3 uFogC[6];uniform float uFogD[6];")
+rep("{A:700,B:1100,C:320,D:900,F:520}[z]", "{A:700,B:1100,C:320,D:900,F:520,G:420}[z]")   # 目の高さを変えられる(背伸び・しゃがむ)
 rep("if(keys.v||keys.rc||keys.Home)recenter=true;", "if(keys.v||keys.rc||keys.Home){recenter=true;eyeT=.5;} if(keys.z||keys.eu)eyeT=Math.min(.95,eyeT+dt*.6);if(keys.x||keys.ed)eyeT=Math.max(.2,eyeT-dt*.6);EYE+=(eyeT-EYE)*Math.min(1,dt*10);")
 rep('<button data-k="rc" title="視点を水平に戻す">⊙</button>', '<button data-k="ed" title="しゃがむ(X)">⤵</button><button data-k="eu" title="背伸び(Z)">⤴</button><button data-k="rc" title="視点と高さを戻す">⊙</button>')
 rep("見上げ/見下げ R/F・縦ドラッグ", "見上げ/見下げ R/F・縦ドラッグ ・ 背伸び/しゃがむ Z/X")
@@ -310,12 +340,13 @@ rep("let px=1.5,py=1.5,pa=g[1][2]?Math.PI/2:0;", "let px=11.5,py=13.5,pa=-Math.P
 cut('const ZT={', 'const stand=', r'''const ZT={
  F:['入口 — 解説板','会場に掲げられていた文章を、機械で読み取って掲げている。'],
  A:['大広間 — 長い白い台','台のまわりを歩く。壁には川内倫子の写真。台の上は、野田幸江の作品のかたち。'],
- B:['奥の部屋','映像と、壁に付けられた作品。']};
-const CAP={F:'解説板は、読み取り(誤りを含む)。Enter で全文。',A:'壁の写真の前でEnter。台の前でEnterすると、その場所の実際の写真が出る。',B:'暗めの部屋。'};
+ B:['奥の部屋','映像と、壁に付けられた作品。'],
+ G:['庭 — 台の外で(創作)','会場にない区画。展示の素材と言葉から作った、もう一つの作品世界。']};
+const CAP={F:'解説板は、読み取り(誤りを含む)。Enter で全文。',A:'壁の写真の前でEnter。台の前でEnterすると、その場所の実際の写真が出る。',B:'暗めの部屋。南の白い口から、庭(創作)へ出られる。',G:'ここは会場にない庭(創作)。北の戸口から戻れる。'};
 ''')
 rep("const MS=13,spots=[];", "const MS=8,spots=[];")
-rep("const ZC={A:'#e6c766',B:'#e6c766',C:'#e6c766',D:'#ffffff',F:'#e6c766'};", "const ZC={A:'#7a9fd8',B:'#b48ad8',C:'#7a9fd8',D:'#7a9fd8',F:'#7ad8b4'};")
-rep("{A:'#7a3a30',B:'#7a3a30',C:'#7a3a30',D:'#cfc6a8',F:'#7a3a30'}", "{A:'#3a4558',B:'#34304a',C:'#3a4558',D:'#3a4558',F:'#4a5060'}")
+rep("const ZC={A:'#e6c766',B:'#e6c766',C:'#e6c766',D:'#ffffff',F:'#e6c766'};", "const ZC={A:'#7a9fd8',B:'#b48ad8',C:'#7a9fd8',D:'#7a9fd8',F:'#7ad8b4',G:'#9ccf7a'};")
+rep("{A:'#7a3a30',B:'#7a3a30',C:'#7a3a30',D:'#cfc6a8',F:'#7a3a30'}", "{A:'#3a4558',B:'#34304a',C:'#3a4558',D:'#3a4558',F:'#4a5060',G:'#3d5a3a'}")
 rep("m.fillStyle='#bfe6ff';m.fillRect(CRT.x*MS-3,CRT.y*MS-2,6,4);m.fillStyle='#ff6b57';", "m.fillStyle='#ece9df';m.fillRect(PL.x0*MS,PL.y0*MS,(PL.x1-PL.x0)*MS,(PL.y1-PL.y0)*MS);m.fillStyle='#ff6b57';")
 rep("function look(){if(el('lb').classList.contains('on')){el('lb').classList.remove('on');return;}",
     "function look(sx,sy){if(el('lb').classList.contains('on')){el('lb').classList.remove('on');return;}\n {const o=pickDai(sx===undefined?innerWidth/2:sx,sy===undefined?innerHeight/2:sy);if(o){if(o.sprout){if(sproutLook(true))return;}else{showDai(o);return;}}}\n if(sproutLook())return;")
