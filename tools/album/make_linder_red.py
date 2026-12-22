@@ -204,5 +204,7 @@ rep("step(dt);render(now);requestAnimationFrame(loop);}", "step(dt);render(now);
 # 表題
 rep("<title>迷宮 — Linder: Goddess of the Mind</title>", "<title>迷宮(赤) — Linder: Goddess of the Mind</title>")
 
+# このリンダー展の元写真は 写真/ にある(他の展は展覧会フォルダ直下)。拡大・高画質化はそこから読む
+out = out.replace("replace('縮小/','')", "replace('縮小/','写真/')")
 (ALB / '迷宮_赤.html').write_text(out, encoding='utf-8')
 print(len(out), 'bytes')
