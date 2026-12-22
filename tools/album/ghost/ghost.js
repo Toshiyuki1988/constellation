@@ -60,6 +60,12 @@
 
   let now = here ? list.indexOf(here) : 0;
   const history = [];
+  // 画面に出た幽霊の声かけ(ヒント・異変への反応)を覚えて、会話の時に一緒に渡す。ページを開いている間だけ
+  const heard = [];
+  window.GHOST_HEARD = (t) => { t = String(t || '').trim(); if (!t || heard[heard.length - 1] === t) return; heard.push(t); if (heard.length > 12) heard.shift(); };
+  new MutationObserver((ms) => {
+    for (const m of ms) { const el = m.target.nodeType === 1 ? m.target : m.target.parentElement; const b = el && el.closest('#qwhisper,#gsay'); if (b) window.GHOST_HEARD(b.textContent); }
+  }).observe(document.body, {subtree: true, childList: true, characterData: true});
   const add = (text, me) => { const p = document.createElement('p'); p.textContent = text; if (me) p.className = 'me'; log.append(p); log.scrollTop = log.scrollHeight; return p; };
   const button = (label, run) => { const b = document.createElement('button'); b.textContent = label; b.onclick = run; pick.append(b); };
   const count = {};
@@ -248,7 +254,7 @@
     history.push({me: true, text});
     const wait = add('……');
     try {
-      const res = await fetch('/chat', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({here: here ? here.id : null, history, image: picture})});
+      const res = await fetch('/chat', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({here: here ? here.id : null, history, image: picture, hints: heard, quest: (document.getElementById('qt') || {}).textContent || ''})});
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       wait.textContent = data.text;

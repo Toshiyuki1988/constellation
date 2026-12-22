@@ -46,7 +46,7 @@
     bub.style.cssText = 'position:fixed;left:30px;bottom:150px;max-width:240px;pointer-events:none;z-index:7;background:rgba(255,255,255,.92);color:#222;font:13px/1.5 system-ui,sans-serif;padding:7px 12px;border-radius:14px;opacity:0;transition:opacity .4s';
     document.body.append(bub);
     let bubT = 0;
-    const say = (s, ms) => { bub.textContent = s; bub.style.opacity = 1; clearTimeout(bubT); bubT = setTimeout(() => { bub.style.opacity = 0; }, ms); };
+    const say = (s, ms) => { if (window.GHOST_HEARD) window.GHOST_HEARD(s); bub.textContent = s; bub.style.opacity = 1; clearTimeout(bubT); bubT = setTimeout(() => { bub.style.opacity = 0; }, ms); };
     window.GHOST_SAY = say;   // 他の部品(小物の配置など)から、幽霊の一言を出す窓口
     let capT = 0;
     const caption = (s, ms) => { cap.textContent = s; cap.style.opacity = 1; clearTimeout(capT); capT = setTimeout(() => { cap.style.opacity = 0; }, ms); };
@@ -90,6 +90,7 @@
       const q = !!window.ANOM_QUEST;  // 収集型でない展(旧方式)は、開始時に一言済み。遭遇の知らせだけ出す
       if (q && lines.length) { say(lines[0], 5500); if (lines[1]) setTimeout(() => say(lines[1], 5500), 5800); }
       setTimeout(() => { if (window.ANOM_ON_FOUND) { try { window.ANOM_ON_FOUND(a); } catch (e) {} } }, q && lines.length ? 4000 : 1500);
+      if (window.GHOST_HEARD) window.GHOST_HEARD('(記録)「わたし」の視界に、部屋の変化が入った');
       log({ id: a.ev.id, decision: 'seen', visSec: +(a.vis || 0).toFixed(1) });
     }
     const los = (ax, ay, bx, by) => { for (let i = 1; i < 14; i++) { const f = i / 14; if (M.wallAt(Math.floor(ax + (bx - ax) * f), Math.floor(ay + (by - ay) * f))) return false; } return true; };

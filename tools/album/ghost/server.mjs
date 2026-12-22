@@ -105,7 +105,7 @@ function chat(req, res) {
   req.on('end', async () => {
     busy = true;
     try {
-      const {here, history, essay, wish, image} = JSON.parse(body);
+      const {here, history, essay, wish, image, hints, quest} = JSON.parse(body);
       const picture = typeof image === 'string' ? image.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/)?.[1] : null;
       if (essay !== undefined) {
         const target = exhibitions().find((e) => e.id === essay);
@@ -116,7 +116,9 @@ function chat(req, res) {
         return send(200, {ok: true});
       }
       const talk = history.slice(-8).map((m) => `${m.me ? 'わたし' : '幽霊'}: ${String(m.text).slice(0, 500)}`).join('\n');
-      send(200, {text: await ask(`<資料>\n${material(here)}\n</資料>\n\n<会話>\n${talk}\n</会話>\n\n${picture ? '添えた画像は、「わたし」が写真の上を光るペンで囲んだ部分(線の外は暗くしてある)。囲まれた所に見えるものを述べてよい。人の顔から名前は推測しない。' : ''}幽霊として、最後の「わたし」の言葉に返事をして。返事の文だけを書く。`, {image: picture})});
+      const heard = Array.isArray(hints) ? hints.slice(-12).map((h) => `- ${String(h).slice(0, 300)}`).join('\n') : '';
+      const walk = heard || quest ? `<歩いている間の出来事>\n幽霊がさっき言ったこと(古い順):\n${heard || 'なし'}\n画面に出ている次の目的: ${String(quest || 'なし').slice(0, 300)}\n</歩いている間の出来事>\n\n「わたし」が気づいたことを話したら、さっきの声かけとつなげて聞き返す。部屋の出来事の正体や正解は知らないので、言い当てたり判定したりしない。\n\n` : '';
+      send(200, {text: await ask(`<資料>\n${material(here)}\n</資料>\n\n${walk}<会話>\n${talk}\n</会話>\n\n${picture ? '添えた画像は、「わたし」が写真の上を光るペンで囲んだ部分(線の外は暗くしてある)。囲まれた所に見えるものを述べてよい。人の顔から名前は推測しない。' : ''}幽霊として、最後の「わたし」の言葉に返事をして。返事の文だけを書く。`, {image: picture})});
     } catch (e) {
       send(500, {error: e.message});
     } finally {
