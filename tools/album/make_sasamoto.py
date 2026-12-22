@@ -1,6 +1,7 @@
 # 「笹本晃 ラボラトリー」(国立国際美術館, 大阪)の歩ける空間を作る。リンダーの WebGL 土台を写し、【この展覧会】の節・床・天井・光を置き換える。
 # 平面は点対称(中心のまわりに 180 度回すと重なる)の「8 の字」。間取り・素材は他の展覧会から写さない。
 # 異変は 1 つだけ(中身は 隠し要素.md)。アルゴリズムの異変(anomaly.js)は載せない。写真・読み取りはアルバム側だけに置き、git に入れない。
+# 作り直しの順: make_sasamoto.py → quest_patch.py → props_patch.py → video_sound_patch.py(後の 3 つは展覧会フォルダ名を渡す)
 import json, pathlib, re, sys
 from PIL import Image, ImageOps
 
@@ -41,14 +42,15 @@ def P(n): return f'縮小/{STEMS[n]}.jpg'
 BOARD_N = [73, 74]                        # 説明札の写真(文字は 読み取り から、描き文字の板にする)
 ROOMS = {                                  # 部屋ごとの作品(番号)。壁の面の数に合わせて、まわりに等間隔で掛ける
     'hub':  [21, 22, 53, 54, 24, 28, 55, 56, 57, 58, 59, 43, 44],
-    'N':    [3, 4, 5, 52, 40, 41, 42, 51, 70],
+    'N':    [3, 4, 5, 52, 40],
     'S':    [6, 7, 8, 9, 10, 11, 36, 67, 12, 13, 14],
     'W':    [1, 2, 19, 26, 27, 31, 32, 33, 34, 35, 37, 38, 61, 25],
     'E':    [15, 20, 60, 62, 63, 64, 65, 66, 39, 29, 30],
     'DK1':  [16, 17, 18, 23, 71, 75],
-    'DK2':  [45, 46, 47, 48, 49, 50, 72, 73, 74],
+    'DK2':  [45, 48, 49, 50, 72, 73, 74],
 }
-used = sorted(n for v in ROOMS.values() for n in v) + [0]
+SLIDE_N = {40: [40, 41, 42, 51, 70], 45: [45, 46, 47]}   # 映像スライド(点対称・ドゥー・ナット)。先頭の番号の面で、順に切り替わる
+used = sorted({n for v in ROOMS.values() for n in v} | {n for v in SLIDE_N.values() for n in v} | {0})
 assert sorted(used) == [n for n in range(len(STEMS)) if n not in (68, 69)], 'まだ置いていない写真があります'
 RECT = {'hub': [9, 9, 15, 15], 'N': [3, 2, 12, 5], 'S': [12, 19, 21, 22], 'W': [2, 7, 4, 17], 'E': [20, 7, 22, 17], 'DK1': [6, 7, 8, 9], 'DK2': [16, 15, 18, 17]}
 REG = [{'k': k, 'r': RECT[k], 'it': [(P(n) if n in BOARD_N else P(n)) for n in ROOMS[k]]} for k in ROOMS]
@@ -62,6 +64,28 @@ T['note:venue'] = ('この空間について(創作です)\n国立国際美術�
 T['note:plan'] = ('この平面について(創作です)\n平面は、中心の八角形の部屋をはさんで、180度回すと重なるようにつくりました(点対称)。'
                   'ビデオ作品の説明札に「点対称(舞台)」という題があったことから、思いついた形です。作家や会場の意図ではありません。')
 SEQ = [{'src': P(n), 'kind': 'board', 't': ''} for n in BOARD_N] + [{'src': P(n), 'kind': 'photo', 't': ''} for n in used if n not in BOARD_N]
+# 作品番号とキャプション(アルバム側の 作品一覧.json と sasamoto-works.json。文は git に入れない)
+WL = json.loads((DST / '作品一覧.json').read_text(encoding='utf-8'))
+TITLE = {str(w['no']): w['title'] for w in WL['works']}
+TEXT = {str(w['no']): w['captions'] for w in WL['works']}
+NUM = {p['f']: p['w'] for p in json.loads((DST / 'sasamoto-works.json').read_text(encoding='utf-8'))['photos']}
+NUM.update({'IMG_5773.jpg': '21', 'IMG_8673.jpg': '18', 'IMG_8675.jpg': '49'})   # V1 に無い写真で、何の作品か分かるもの
+DIRECT = {}
+for c in json.loads((DST / 'sasamoto-captions.json').read_text(encoding='utf-8')):
+    for f in c['photos']:
+        DIRECT.setdefault(f, []).append(c['text'])
+WK = {}
+for n in used:
+    if n in BOARD_N or STEMS[n] not in orig:
+        continue
+    f = orig[STEMS[n]]
+    w = NUM.get(f, '')
+    head = f'{w}　{TITLE[w]}' if w in TITLE else ('9–12　シュー・ライト・ボックス' if w == '9-12' else '')
+    texts = list(TEXT.get(w, []))
+    texts += [t for t in DIRECT.get(f, []) if t not in texts]
+    if head or texts:
+        WK[P(n)] = {'h': head, 't': '\n\n'.join(texts)}
+SLIDES = {P(k): [P(n) for n in v] for k, v in SLIDE_N.items()}
 D = {'items': [{'img': P(n), 'zone': 'A'} for n in used]}
 ORIG = {P(n): orig[STEMS[n]] for n in used if STEMS[n] in orig}
 js = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
@@ -105,7 +129,7 @@ def set_out(start, new):
 # ====================================================================== 【この展覧会】
 SECTION = r'''/* ================= 【この展覧会】点対称の平面(創作) ================= */
 const IM={};
-const ORIG=__ORIG__,REG=__REG__;
+const ORIG=__ORIG__,REG=__REG__,WK=__WK__,SLIDES=__SLIDES__;
 await Promise.all(SEQ.map(async s=>{IM[s.src]=await loadImg(s.src);}));
 const MW=25,MH=25,MZ=25;
 const g=Array.from({length:MH},()=>Array(MW).fill(1));
@@ -139,8 +163,15 @@ function plaster(x,z){
  if(z==='D'){x.fillStyle='#2f66c455';for(let k=0;k<4;k++)x.fillRect(14+k*62,198,34,34);}      // 低い所に、青い四角の帯
  if(z==='F'){const gr=x.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#7fd9a622');gr.addColorStop(.3,'#7fd9a600');x.fillStyle=gr;x.fillRect(0,0,256,256);}
  x.fillStyle=b;x.fillRect(0,236,256,20);x.fillStyle='#ffffff30';x.fillRect(0,234,256,2);}
+function screenTile(src,z,i){      // 映像スライドの 1 コマ(黒い画面と、下の点)
+ const c=mkC(TS,TS),x=c.getContext('2d');x.scale(S,S);x.imageSmoothingQuality='high';plaster(x,z);
+ const L=SLIDES[src],im=IM[L[i]],w=214,h=150,a=128-w/2,b=256*.46-h/2;
+ x.shadowColor='#9fc6ff';x.shadowBlur=14*S;x.fillStyle='#000';x.fillRect(a-4,b-4,w+8,h+8);x.shadowColor='transparent';
+ if(im){const k=Math.min(w/im.width,h/im.height),dw=im.width*k,dh=im.height*k;x.drawImage(im,128-dw/2,b+(h-dh)/2,dw,dh);}
+ for(let j=0;j<L.length;j++){x.fillStyle=j===i?'#3a7bd5':'#8888';x.beginPath();x.arc(128+(j-(L.length-1)/2)*9,b+h+11,2,0,7);x.fill();}
+ return c;}
 function photoTile(src,h,z){
- z=z||'A';const c=mkC(TS,TS),x=c.getContext('2d');x.scale(S,S);x.imageSmoothingQuality='high';plaster(x,z);
+ z=z||'A';if(SLIDES[src])return{c:screenTile(src,z,0),h:1,src,kind:'photo',bg:z,slide:0};const c=mkC(TS,TS),x=c.getContext('2d');x.scale(S,S);x.imageSmoothingQuality='high';plaster(x,z);
  const im=IM[src];
  if(im){const[pw,ph]=fit(im.width/im.height),w=pw*256,hh=ph*256,a=128-w/2,b=256*.46-hh/2;
   if(z==='B'){x.shadowColor='#9fc6ff';x.shadowBlur=14;x.fillStyle='#000';x.fillRect(a,b,w,hh);x.shadowColor='transparent';}
@@ -188,7 +219,7 @@ function getTile(mx,my,f){
  const d=DIRS.find(o=>o[0]===f);return PLAIN[ZG[my+d[2]][mx+d[1]]]||PLAIN.A;}
 
 '''
-SECTION = SECTION.replace('__ORIG__', js(ORIG)).replace('__REG__', js(REG)).replace('P0', js(P(0)))
+SECTION = SECTION.replace('__WK__', js(WK)).replace('__SLIDES__', js(SLIDES)).replace('__ORIG__', js(ORIG)).replace('__REG__', js(REG)).replace('P0', js(P(0)))
 cut('/* ================= 【この展覧会】', '/* ================= 【汎用】WebGL2(GPU)の描画', SECTION)
 
 set_out('const FOGC=', "const FOGC=[[232,230,222],[8,9,13],[230,222,196],[196,206,214],[26,64,64]].flatMap(a=>a.map(v=>v/255)),FOGD=[30,9,26,24,13];")
@@ -359,5 +390,20 @@ rep("function look(){if(el('lb').classList.contains('on')){el('lb').classList.re
 rep("el('lb').querySelector('img').src=center.src.replace('縮小/','写真/');", "el('lb').querySelector('img').src=ORIG[center.src]||center.src;")   # 拡大は元の写真(この展は展覧会フォルダ直下。写真/ は無い)
 rep("if(drag&&drag.moved<6&&performance.now()-drag.t<400)look();", "if(drag&&drag.moved<6&&performance.now()-drag.t<400)look(e.clientX,e.clientY);")
 rep("cv.addEventListener('pointerup',()=>{", "cv.addEventListener('pointerup',e=>{")
+# 映像スライド: 壁の画面と拡大表示を、同じ間隔で切り替える。近づいた時の作り直し(高画質化)は対象外
+rep(" if(t.hi||t.loading||!t.src)return;", " if(t.hi||t.loading||!t.src||t.slide!==undefined)return;")
+rep("dispatchEvent(new Event('maze-ready'));", """for(const t of faceTile.values()){if(t.slide===undefined)continue;
+ const old=TS,os=S;TS=1024;S=4;const F=SLIDES[t.src].map((_,i)=>mkTex(screenTile(t.src,t.bg,i)));TS=old;S=os;t.tex=F[0];
+ setInterval(()=>{if(document.hidden)return;t.slide=(t.slide+1)%F.length;t.tex=F[t.slide];},3200);}
+dispatchEvent(new Event('maze-ready'));""")
+# 拡大表示に、作品番号・作品名と、現地で読み取った解説を添える
+rep(" const tx=T[center.src],lb=el('lb');", " const w=WK[center.src],tx=T[center.src]||(w&&(w.h+(w.t?'\\n\\n'+w.t:''))),lb=el('lb');slideLook(center.src);")
+rep("""'<small>解説板の、機械による読み取り(誤りを含みます)</small>'+""", """'<small>'+(!w?'解説板の、機械による読み取り(誤りを含みます)':w.t?'会場で読み取った解説(読み取りの誤りや、対応の取り違えがありえます)':'作品リストより(解説は撮れていません)')+'</small>'+""")
+rep("el('lb').addEventListener('click'", """let slideT=0;
+function slideLook(src){clearInterval(slideT);const L=SLIDES[src];if(!L)return;let i=0;
+ const img=el('lb').querySelector('img'),show=()=>{img.src=ORIG[L[i]]||L[i];};show();
+ slideT=setInterval(()=>{if(!el('lb').classList.contains('on')){clearInterval(slideT);return;}i=(i+1)%L.length;show();},3200);}
+el('lb').addEventListener('click'""")
+rep('#lb{gap:14px}', '#lb{gap:14px;z-index:55}')      # クエストの枠より手前に出す
 (DST / '迷宮.html').write_text(out, encoding='utf-8')
 print(len(out), 'bytes')

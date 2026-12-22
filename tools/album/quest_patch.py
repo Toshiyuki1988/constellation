@@ -1,5 +1,5 @@
 # 4展(リンダー・レボハン・川内・浅野)のページに、クエスト(quest_engine.js)を埋め込む。何度実行しても同じ結果(印: QUEST-ENGINE)。
-import json, pathlib, re
+import json, pathlib, re, sys
 A = pathlib.Path('D:/Constellation_Album/2026'); HERE = pathlib.Path(__file__).parent
 ENGINE = (HERE / 'quest_engine.js').read_text(encoding='utf-8')
 CFGS = {
@@ -73,8 +73,10 @@ def embed_ocr(folder):
     m = re.search(r'const T=\{.*?\};\n', s, re.S)
     if m:
         s = s[:m.start()] + 'const T=' + json.dumps(T, ensure_ascii=False) + ';\n' + s[m.end():]; p.write_text(s, encoding='utf-8'); print('OCR 文:', len(T), '点')
-embed_ocr(_L)
+ONLY = sys.argv[1] if len(sys.argv) > 1 else None
+if not ONLY or ONLY == _L: embed_ocr(_L)
 for folder, cfg in CFGS.items():
+    if ONLY and folder != ONLY: continue
     p = A / folder / '迷宮.html'; s = p.read_text(encoding='utf-8')
     s = re.sub(r'/\* QUEST-ENGINE-BEGIN \*/.*?/\* QUEST-ENGINE-END \*/\n', '', s, flags=re.S)
     block = '/* QUEST-ENGINE-BEGIN */\n' + ENGINE.replace('__CFG__', json.dumps(cfg, ensure_ascii=False)) + '\n/* QUEST-ENGINE-END */\n'
