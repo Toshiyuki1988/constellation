@@ -13,6 +13,21 @@ document.head.appendChild(st);
 const root=document.createElement('div');root.id='quest';root.innerHTML='<div class="qs"><span data-s="0">① 見る</span><span data-s="1">② 読む</span><span data-s="2">③ 気づく</span></div><p id="qt"></p><div class="qb"><button id="qgo"></button><button id="qsnd">♪ しるべ: あり</button></div>';document.body.appendChild(root);
 const wh=document.createElement('div');wh.id='qwhisper';document.body.appendChild(wh);
 const $=id=>document.getElementById(id);
+
+// ---- 収集型(異変を見つけるクエスト): 遭遇(視界に入った)→ 幽霊のコメント → 1つ達成。3段のクエストの代わりに使う ----
+if(CFG.collect){
+ const C=CFG.collect,ids=C.ids,found=new Set(),NONE=CFG.none||[];let waitT=performance.now(),noneN=0,fin=false;
+ window.ANOM_QUEST=true;window.ANOM_EXCLUDE=C.exclude||[];window.ANOM_FOUND=found;
+ root.innerHTML='<div class="qs"><span class="on">異変を見つけよう　<b id="qn"></b></span></div><p id="qt"></p><div id="ql" style="display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:12px;color:#8a806a"></div>';
+ const ui=()=>{$('qn').textContent=found.size+' / '+ids.length;
+  $('qt').textContent=fin?'ぜんぶ見つけた。鑑賞ノートは、あなたの記憶の中に。':C.text;
+  $('ql').innerHTML=ids.map(i=>found.has(i)?'<span style="color:#9fcf9a">✓ '+C.titles[i]+'</span>':'<span>？</span>').join('');root.classList.toggle('fin',fin);};
+ window.ANOM_ON_START=()=>{waitT=performance.now();};
+ window.ANOM_ON_FOUND=a=>{const id=a&&a.ev&&a.ev.id;if(!ids.includes(id)||found.has(id))return;found.add(id);waitT=performance.now();noneN=0;ui();
+  if(found.size===ids.length){fin=true;ui();setTimeout(()=>whisper(C.final,8000),6500);}};
+ setInterval(()=>{if(fin||document.hidden||$('lb').classList.contains('on')||noneN>=NONE.length)return;
+  if(performance.now()-waitT<(noneN?70000:50000))return;whisper(NONE[noneN],7000);noneN++;waitT=performance.now();},4000);
+ ui();return;}
 let step=0,seen=[],said={},lastSay=0,sayN=0,lastAct=performance.now(),beacon=true,wT=0,s1src=null,anomSeen=0,remN=0;
 let waitT=0,noneN=0; // 3段目で、何も起きない間の合図用(段に入った時刻/最後に何かが起きた時刻、出したヒントの数)
 const NONE=CFG.none||['まだ何も起きてないみたい。異変は、この1点の前とは限らないよ。止まって、ほかの壁もゆっくり見てみて。','起きる前に、ちいさな音やひとことがあることも。耳をすませて、画面のすみまで見てみて。','終わったあとかもしれないよ。ひとつ終わると、また次が来る。あわてないで。'];

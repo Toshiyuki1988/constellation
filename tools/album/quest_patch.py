@@ -31,6 +31,20 @@ CFGS = {
   'say':['台の上と、撮った写真。おなじ並びかな。よく見くらべてね。(次は、入口の説明を読もう)','「それを超えて生じるもの」だって。だれも置いてないのに、出てくるもの。(台の砂の前へ行ってみよう)','見つけたね。台のそばで、すこし静かにしてみて。'],
  },
 }
+# リンダー展: 異変を見つけるクエスト(収集型)。些細な7つ(声だけ3・時計2・壁の傾き・色ぬけと同じ「うすれる」)は出さない
+_L = '04-23_Linder Sterling'
+_interp = json.loads((A / _L / '解釈.json').read_text(encoding='utf-8'))
+_keep = ['e48555','e01482','e04377','e71731','e64517','e08598','e50200','e16310','e32572']
+_exc = ['e37753','e55821','e53744','e41188','e20322','e72857','e92424']
+_titles = {}; _seen_t = {}
+for i in _keep:
+    t0 = _interp[i]['title']; _seen_t[t0] = _seen_t.get(t0, 0) + 1
+for i in _keep:
+    t0 = _interp[i]['title']
+    _titles[i] = t0 if sum(1 for j in _keep if _interp[j]['title'] == t0) == 1 else t0 + '①②③'[[j for j in _keep if _interp[j]['title'] == t0].index(i)]
+CFGS[_L]['collect'] = {'ids': _keep, 'exclude': _exc, 'titles': _titles,
+  'text': '壁の前で止まって、ゆっくり見てみよう。起きたことが視界に入ると、幽霊くんが声をかけるよ。',
+  'final': '9つ、ぜんぶ見つけたね。ここは、見るたびに少し変わる場所だったんだ。'}
 for folder, cfg in CFGS.items():
     p = A / folder / '迷宮.html'; s = p.read_text(encoding='utf-8')
     s = re.sub(r'/\* QUEST-ENGINE-BEGIN \*/.*?/\* QUEST-ENGINE-END \*/\n', '', s, flags=re.S)

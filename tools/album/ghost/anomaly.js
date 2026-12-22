@@ -63,6 +63,33 @@
       if (o[3] < .12) return null;
       return { x: (o[0] / o[3] * .5 + .5) * innerWidth, y: (1 - (o[1] / o[3] * .5 + .5)) * innerHeight, w: o[3] };
     }
+    const onScreen = (s, m) => !!s && s.x > -(m || 0) && s.x < innerWidth + (m || 0) && s.y > -(m || 0) && s.y < innerHeight + (m || 0);
+    // 遭遇として数えられる「いま見えている」状態か(クエスト用)。視界の外・壁の向こう・作品小窓や別タブの間は、数えない
+    function visibleNow(a) {
+      if (busy() || a.t < 0) return false;
+      const p = M.pos(), c = a.ev.carrier;
+      if (c === 'exhibit') {
+        const it = a.it; if (!a.am || a.k < .3) return false;
+        if (Math.hypot(it.x - p.x, it.y - p.y) > 9 || !los(p.x, p.y, it.x + it.nx * .4, it.y + it.ny * .4)) return false;
+        if (!onScreen(project(it.x, .5, it.y), 0)) return false;
+        if (a.ev.op === 'blink') return a.blinks.some((b) => a.t > b && a.t < b + .25);  // まばたきは、消えている瞬間に見ていること
+        return true;
+      }
+      if (c === 'drifter') {
+        if (a.alpha < .25 || !los(p.x, p.y, a.x, a.y)) return false;
+        return onScreen(project(a.x, .42, a.y), 0);
+      }
+      if (c === 'venue') return a.t >= 3;   // 画面全体に出る変化(段々に濃くなるので、濃くなってから)
+      return a.t >= 1;
+    }
+    const seenNeed = (a) => a.ev.carrier === 'exhibit' ? (a.ev.op === 'blink' ? .2 : 1.5) : a.ev.carrier === 'venue' ? 2.5 : 1.5;
+    // 遭遇 → 幽霊のコメント → 達成(ANOM_ON_FOUND)
+    function onSeen(a) {
+      a.seen = true; const I = interp(a.ev.id), lines = I.say && I.say.length ? I.say : [];
+      if (lines.length) { say(lines[0], 5500); if (lines[1]) setTimeout(() => say(lines[1], 5500), 5800); }
+      setTimeout(() => { if (window.ANOM_ON_FOUND) { try { window.ANOM_ON_FOUND(a); } catch (e) {} } }, lines.length ? 4000 : 1500);
+      log({ id: a.ev.id, decision: 'seen', visSec: +(a.vis || 0).toFixed(1) });
+    }
     const los = (ax, ay, bx, by) => { for (let i = 1; i < 14; i++) { const f = i / 14; if (M.wallAt(Math.floor(ax + (bx - ax) * f), Math.floor(ay + (by - ay) * f))) return false; } return true; };
     const clear = (x, y) => !(M.wallAt(Math.floor(x), Math.floor(y)) || M.wallAt(Math.floor(x - .3), Math.floor(y)) || M.wallAt(Math.floor(x + .3), Math.floor(y)) || M.wallAt(Math.floor(x), Math.floor(y - .3)) || M.wallAt(Math.floor(x), Math.floor(y + .3)));
     const daysSince = Math.max(0, (Date.now() - new Date(SEED.date + 'T12:00:00').getTime()) / 864e5);
@@ -152,7 +179,7 @@
         end() { hov.style.opacity = 0; },
       },
       exhibit: {
-        ready(ev) { const it = M.items.find((i) => i.img === ev.photos[0]); if (!it) return null; const p = M.pos(); const d = Math.hypot(it.x - p.x, it.y - p.y); return d < 11 && los(p.x, p.y, it.x + it.nx * .5, it.y + it.ny * .5) ? { it } : null; },
+        ready(ev) { const it = M.items.find((i) => i.img === ev.photos[0]); if (!it) return null; const p = M.pos(); const d = Math.hypot(it.x - p.x, it.y - p.y); if (window.ANOM_QUEST && !onScreen(project(it.x, .5, it.y), 0)) return null; return d < 11 && los(p.x, p.y, it.x + it.nx * .5, it.y + it.ny * .5) ? { it } : null; },
         init(a, s) { a.it = s.it; a.am = M.img(a.ev.photos[0]); a.bm = M.img(a.ev.photos[1] || a.ev.photos[0]); a.blinks = [rnd() * 6, 7 + rnd() * 6, 14 + rnd() * 8]; },
         update(a) { const k = Math.min(1, a.t / 3, Math.max(0, (a.life - a.t) / 4)); a.k = k * a.gain; },
         draw(a, now) {
@@ -209,10 +236,12 @@
     let pend = null, nextAt = performance.now() + DIR.first[0] + rnd() * DIR.first[1], emitted = 0;
     function msUntilMinute(m) { const n = new Date(), s = (m - n.getMinutes() + 60) % 60; return s * 60000 - n.getSeconds() * 1000 - n.getMilliseconds(); }
     function choose(now) {
-      for (const ev of EVENTS) if (ev.form === 'clock' && now - lastClock(ev.id) > 3600000) { const ms = msUntilMinute(ev.minute); if (ms <= DIR.omen[0]) { _clock[ev.id] = now; return { ev, at: now + Math.max(0, ms), t0: now, om: 0 }; } }
-      const pool = EVENTS.filter((e) => e.form !== 'clock' && !A.some((a) => a.ev.id === e.id));
+      const EXC = window.ANOM_EXCLUDE || [];  // クエスト用: 些細すぎて出さない異変
+      for (const ev of EVENTS) if (ev.form === 'clock' && !EXC.includes(ev.id) && now - lastClock(ev.id) > 3600000) { const ms = msUntilMinute(ev.minute); if (ms <= DIR.omen[0]) { _clock[ev.id] = now; return { ev, at: now + Math.max(0, ms), t0: now, om: 0 }; } }
+      const pool = EVENTS.filter((e) => e.form !== 'clock' && !EXC.includes(e.id) && !A.some((a) => a.ev.id === e.id));
       if (!pool.length) return null;
-      const w = pool.map((e) => 1 / Math.pow(1 + shown(e.id), 1.5)), tot = w.reduce((s, x) => s + x, 0);
+      const FD = window.ANOM_FOUND;  // クエスト用: まだ遭遇していないものを優先する
+      const w = pool.map((e) => 1 / Math.pow(1 + shown(e.id) + (FD && FD.has(e.id) ? 6 : 0), 1.5)), tot = w.reduce((s, x) => s + x, 0);
       let r = rnd() * tot; let ev = pool[pool.length - 1]; for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) { ev = pool[i]; break; } }
       return { ev, at: nextAt, t0: now, om: 0 };
     }
@@ -237,7 +266,7 @@
       const a = { ev, t: 0, life: ev.dur, gain: d.gain, re: I.reaction || 'shy', say: I.say && I.say.length ? I.say : (ev.frag.length ? ev.frag : ['…']), tag: I.title || '' };
       carriers[ev.carrier].init(a, d.spot); A.push(a); emitted++; addShown(ev.id);
       if (window.ANOM_ON_START) { try { window.ANOM_ON_START(a); } catch (e) {} }  // クエストが、出来事の開始を知る(読むだけ)
-      if (!['drifter', 'speak'].includes(ev.carrier) && I.say && I.say.length) setTimeout(() => say(pick(I.say), 5500), 2500);  // 解釈層: 起きていることへの、ひとこと
+      if (!window.ANOM_QUEST && !['drifter', 'speak'].includes(ev.carrier) && I.say && I.say.length) setTimeout(() => say(pick(I.say), 5500), 2500);  // 解釈層: 起きていることへの、ひとこと
       log({ id: ev.id, kind: ev.kind, carrier: ev.carrier, op: ev.op, form: ev.form, decision: d.action, gain: +d.gain.toFixed(2), waitedMs: Math.round(now - p.at), photos: ev.photos, frag: ev.frag, re: a.re });
     }
     function schedule(now) {
@@ -266,6 +295,7 @@
         const a = A[i], c = carriers[a.ev.carrier]; a.t += dt;
         if (a.t < 0) continue;                       // 間をあけて戻ってくる出来事の、待っている間
         c.update(a, dt, now); c.draw(a, now);
+        if (window.ANOM_QUEST && !a.seen && visibleNow(a)) { a.vis = (a.vis || 0) + dt; if (a.vis >= seenNeed(a)) onSeen(a); }
         if (a.t >= a.life) {
           if (c.end) c.end(a);
           if (a.ev.form === 'periodic' && (a.n = (a.n || 0) + 1) < 3) { a.t = -a.ev.period; a.life = a.ev.dur * .6; }  // 一度きりでなく、間をあけて数回だけ戻る
@@ -273,6 +303,6 @@
         }
       }
     };
-    window.ANOM_DEBUG = { events: () => EVENTS.length, ids: () => EVENTS.map((e) => e.id), active: () => A.length, list: () => A, force: (id) => { pend = { ev: EVENTS.find((e) => e.id === id) || EVENTS[0], at: performance.now(), t0: performance.now(), om: 3 }; } };
+    window.ANOM_DEBUG = { events: () => EVENTS.length, ids: () => EVENTS.map((e) => e.id), active: () => A.length, list: () => A, probe: (id, now) => { const ev = EVENTS.find((e) => e.id === id), c = carriers[ev.carrier]; return { busy: busy(), sinceMove: Math.round(now - lastMove), ready: !!c.ready(ev), pend: !!pend, active: A.length, nextAt: Math.round(nextAt) }; }, force: (id) => { pend = { ev: EVENTS.find((e) => e.id === id) || EVENTS[0], at: performance.now(), t0: performance.now(), om: 3 }; } };
   }
 })();
