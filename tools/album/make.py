@@ -176,11 +176,7 @@ for folder, info in infos:
     album.setdefault(name, []).append([f"{info['date']} {info['title']}", quote(f"{folder.name}/{info['page']}")])
     visits.setdefault(info['date'], []).append(name)
 M['album'] = album
-for _, info in infos:  # 大阪の記録のある会場は、京都の会場と同じ太字の印にする(名前がほかの印に埋もれないように)
-    if info.get('lat', 35) < 34.9:
-        for p in M['points']:
-            if p[3] == info['venue']:
-                p[2] = 'list'
+M['points'].sort(key=lambda p: p[3] != '国立国際美術館')  # 大阪の拠点を最初に描いて、名前の場所を取る
 maze = next(((f, i) for f, i in infos if i['form'] == '迷宮'), None)
 # 会場ごとの札: いちばん新しい展覧会の写真(情報.json の cover があればそれ)
 M['thumbs'] = {}
@@ -237,6 +233,11 @@ document.getElementById('hub').onclick=()=>{const p=byName('国立国際美術�
 document.getElementById('home').onclick=()=>fly(at0.x,at0.y,at0.k);
 })();</script>
 </body>''')
+# 拠点は、ほかの印と重なっても印と名前を出す
+page = sub(page, "const main=kind==='kg';", "const main=kind==='kg',hub=name==='国立国際美術館';")
+page = sub(page, "if(!main&&V.k<.45&&", "if(!main&&!hub&&V.k<.45&&")
+page = sub(page, "if(V.k>.03){const font=(main?", "if(V.k>.03){const font=(main||hub?")
+page = sub(page, "if(free(boxes,tb)&&(main||V.k>.09)){boxes.push(tb);text(name,x,y+10,main?t.label:", "if(hub||free(boxes,tb)&&(main||V.k>.09)){boxes.push(tb);text(name,x,y+10,main||hub?t.label:")
 (year / '地図.html').write_text(page, encoding='utf-8')
 # 幽霊: 部品をアルバムに置き、台詞をまとめ、各ページに住まわせる
 gdir = year.parent / 'ghost'
