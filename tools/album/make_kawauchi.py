@@ -118,9 +118,9 @@ const hang=(x,y,f,n,z,tight)=>faceTile.set(key(x,y,f),photoTile(P(n),1,z,tight))
 [4,7,17,20,23].forEach((x,i)=>hang(x,11,'N',HALLS[i],'A'));
 hang(1,7,'E',HALLW[0],'A');
 faceTile.set(key(15,11,'N'),boardTile(P(BOARDV[2])));   // 図録(野田)の元の写真と読み取りは、ここへ移した
-faceTile.set(key(14,12,'W'),photoTile('図鑑.svg',1,'F',true));   // 図鑑(野田幸江の作品リストの描き直し、タップで作品の説明)
 faceTile.set(key(9,12,'E'),boardTile(P(BOARDS[0])));faceTile.set(key(9,13,'E'),boardTile(P(BOARDS[1])));
 faceTile.set(key(14,12,'W'),boardTile(P(BOARDS[2])));faceTile.set(key(14,13,'W'),boardTile(P(BOARDS[3])));
+faceTile.set(key(14,12,'W'),photoTile('図鑑.svg',1,'F',true));   // 図鑑(野田幸江の作品リストの描き直し、タップで作品の説明)。9274 の板を上書きする
 hang(25,4,'S',ALC[0],'B',true);hang(27,4,'S',ALC[1],'B',true);hang(29,6,'W',ALC[2],'B',true);hang(29,8,'W',ALC[3],'B',true);
 hang(26,10,'N',ALC[4],'B');hang(28,10,'N',ALC[5],'B',true);
 function getTile(mx,my,f){
