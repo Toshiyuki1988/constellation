@@ -65,7 +65,7 @@ def cut(a, b, new):
 SECTION = r'''/* ================= 【この展覧会】白い大広間と、長い白い台 ================= */
 const P=n=>'縮小/IMG_'+n+'.jpg';
 const IM={};
-const DAI=['sandsq','wool','stone1','disc','cube','chip','block','mound','cubes6','foil','seeds','boulder','sponge','dish','patch'];
+const DAI=['sandsq','wool','stone1','disc','cube','chip','block','mound','cubes6','foil','seeds','boulder','sponge','dish','patch',__EXTRAK__];
 await Promise.all([...SEQ.map(s=>s.src),...DAI.map(k=>'台/'+k+'.png')].map(async s=>{IM[s]=await loadImg(s);}));
 const MW=30,MH=16;
 const g=Array.from({length:MH},()=>Array(MW).fill(1));
@@ -128,6 +128,22 @@ function getTile(mx,my,f){
  const d=DIRS.find(o=>o[0]===f);return PLAIN[ZG[my+d[2]][mx+d[1]]]||PLAIN.A;}
 
 '''
+import json as _j
+_ZK = _j.loads((DST / '図鑑データ.json').read_text(encoding='utf-8')); _ZC = _j.loads((DST / '図鑑切抜.json').read_text(encoding='utf-8'))
+_HAVE = {'a-4','a-7','a-22','1','a-9','29','5','28','a-20','30','31','a-21','20','7','3','32','12'}
+# 番号: (幅(マス。1マス=約1m)、立つ物なら 1)。実物の大きさの見当(最小は台の画素の粗さのため .045)
+_WUP = {'2':(.09,0),'4':(.12,0),'6':(.13,0),'8':(.06,1),'9':(.15,0),'10':(.15,1),'11':(.2,0),'13':(.12,0),'14':(.17,0),'15':(.08,1),'16':(.05,0),'17':(.13,0),'18':(.07,0),'19':(.08,1),'21':(.05,1),'22':(.06,1),'23':(.05,0),'24':(.1,1),'25':(.2,0),'26':(.08,0),'27':(.06,1),
+ 'a-1':(.045,0),'a-2':(.045,0),'a-3':(.1,0),'a-5':(.07,0),'a-6':(.07,0),'a-8':(.045,0),'a-10':(.13,0),'a-11':(.045,0),'a-12':(.05,0),'a-13':(.07,0),'a-14':(.09,0),'a-15':(.045,1),'a-16':(.05,1),'a-17':(.2,1),'a-18':(.045,1),'a-19':(.12,0)}
+_EX, _EXK = [], []
+for _it in _ZK['items']:
+    _k = _it['k']
+    if _k in _HAVE or _k not in _WUP or _k not in _ZC: continue
+    _w, _up = _WUP[_k]
+    _vy = max(14, min(306, (_it['py'] - 148) / 197 * 320)); _vy2 = 320 - _vy                      # 図の位置を、180度回した位置へ
+    _x = max(5.3, min(20.2, 25.5 - (5 + (_it['px'] - 68) / 1020 * 15.5)))
+    _png = _ZC[_k]['png']; _EXK.append(js(_png))
+    _EX.append("{k:%s,x:%.2f,y:%.3f,vy:%.1f,w:%s,%sphoto:%s,label:%s,no:[%s]}" % (js(_png), _x, 7.1 + _vy2 / 400, _vy2, _w, 'up:1,' if _up else '', js(_ZC[_k]['photo']), js(_k + '　' + _it['t']), js(_k)))
+SECTION = SECTION.replace('__EXTRAK__', ','.join(_EXK)).replace('__EXTRA__', ',\n '.join(_EX))
 SECTION = (SECTION.replace('PSEGLIST', js([P(n) for n in PSEG]))
            .replace('HALLN', js([n for n in HALL_N])).replace('HALLS', js(HALL_S)).replace('HALLW', js(HALL_W))
            .replace('ALC[', 'ALCV[').replace('BOARDS[', 'BOARDV['))
@@ -189,15 +205,18 @@ const DAIOBJ=[
  {k:'wool',x:8.24,y:7.31,w:0.14,up:1,photo:'9301',label:'淡い円盤',no:['3']},
  {k:'stone1',x:6.12,y:7.62,w:0.13,up:1,photo:'9301',label:'灰色の綿の玉',no:['32']},
  {k:'sponge',x:19.19,y:7.49,w:0.2,up:1,photo:'9304',label:'灰色の四角い塊',no:['12']}];
+// 図録の残りの作品も、図の位置(入口側から見た向きに回した位置)で台へ移す。大きさは実物の見当
+const EXTRA=[__EXTRA__];
 for(const o of DAIOBJ){if(o.y===undefined)o.y=PL.y0+o.vy/PYC0;}
 // 図録は、入口と逆側(北側)から見た向きで描かれている。入口(南)から見る台は、図を180度回した向きになる
 for(const o of DAIOBJ){if(o.k!=='sandsq')o.x=PL.x0+PL.x1-o.x;o.y=PL.y0+PL.y1-o.y;if(o.vy!==undefined)o.vy=PYC0*(PL.y1-PL.y0)-o.vy;}
+DAIOBJ.push(...EXTRA);
 const topC=mkC(4096,320),topT=gl.createTexture();
 {const x=topC.getContext('2d'),r=rng(9272);x.fillStyle='#f3eedb';x.fillRect(0,0,4096,320);
  for(let i=0;i<3200;i++){x.fillStyle=r()<.5?'#0000000a':'#ffffff38';x.fillRect(r()*4096,r()*320,1+r()*4,1+r()*3);} // ウレタンの孔
  const PXC=4096/(PL.x1-PL.x0),PYC=320/(PL.y1-PL.y0);
  const flat=(k,wx,vy,wc)=>{const im=IM['台/'+k+'.png'];if(!im)return;const w=wc*PXC,h=wc*im.height/im.width*1.3*PYC,u=(wx-PL.x0)*PXC;x.drawImage(im,u-w/2,vy-h/2,w,h);}; // 斜めの写真で縮んだ縦を戻して貼る
- for(const o of DAIOBJ)if(!o.up)flat(o.k,o.x,o.vy,o.w);
+ for(const o of [...DAIOBJ].sort((a,b)=>b.w-a.w))if(!o.up)flat(o.k,o.x,o.vy,o.w); // 大きい物から先に描く(小物が下に隠れない)
  gl.bindTexture(gl.TEXTURE_2D,topT);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,topC);gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,8);}
@@ -266,6 +285,7 @@ function sproutLook(force){
  if(!found){found=true;}return true;}
 
 '''
+PLINTH = PLINTH.replace('__EXTRA__', ',\n '.join(_EX))
 cut('/* ================= 中庭のブラウン管', '/* ================= 歩く・描く', PLINTH)
 rep("drawCrt(now,vp,eye);}", "drawPlinth(now,vp,eye);}")
 rep("humUpdate();requestAnimationFrame(loop);", "requestAnimationFrame(loop);")
