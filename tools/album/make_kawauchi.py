@@ -474,6 +474,12 @@ rep("o=vec4(mix(HOR[uZone],TOP[uZone],k)/255.,1.);}",
 rep("gl.uniform1i(P_SKY.u('uZone'),zn);", "gl.uniform1i(P_SKY.u('uZone'),zn);gardenUniforms(P_SKY);gl.uniform1f(P_SKY.u('uStar'),gS.star);")
 rep("gl.uniform1i(P_FLOOR.u('uZone'),1);gl.drawArrays(gl.TRIANGLES,0,6);",
     "gl.uniform1i(P_FLOOR.u('uZone'),1);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,GT_TEX());gl.uniform1i(P_FLOOR.u('uGT'),2);gardenUniforms(P_FLOOR);gl.uniform3fv(P_FLOOR.u('uGD'),gS.dim);gl.uniform1f(P_FLOOR.u('uDap'),gS.dap);gl.activeTexture(gl.TEXTURE1);gl.drawArrays(gl.TRIANGLES,0,6);")
+rep("function slide(){", "function slide0(){")
+rep("if(x>PL.x0-.3&&x<PL.x1+.3&&y>PL.y0-.3&&y<PL.y1+.3)return false;return true;};", "if(x>PL.x0-.3&&x<PL.x1+.3&&y>PL.y0-.3&&y<PL.y1+.3)return false;return gardenFree(x,y);};")
+rep("drawPlinth(now,vp,eye);}", "drawPlinth(now,vp,eye);drawGarden(now,vp,eye);}")
+rep("function step(dt){", "function step(dt){gardenTick(dt);")
+rep("function stepSound(z){const f={A:700,B:1100,C:320,D:900,F:520,G:420}[z];", "function stepSound(z){const f={A:700,B:1100,C:320,D:900,F:520,G:420}[z];if(z==='G'){gardenStep();return;}")
+rep(" if(sproutLook())return;\n", " if(gardenLook(sx,sy))return;\n if(sproutLook())return;\n")
 rep("/* ================= 歩く・描く", GARDEN + "\n/* ================= 歩く・描く")
 (DST / '迷宮.html').write_text(out, encoding='utf-8')
 print(len(out), 'bytes')
