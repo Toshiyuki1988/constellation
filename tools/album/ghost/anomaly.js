@@ -25,9 +25,11 @@
   if (window.MAZE) started();
 
   function setup() {
-    const shown = (id) => +(localStorage.getItem('anom-n-' + id) || 0);
-    const addShown = (id) => localStorage.setItem('anom-n-' + id, shown(id) + 1);
-    const lastClock = (id) => +(localStorage.getItem('anom-c-' + id) || 0);
+    // 体験は、開くたびにリセット(記録しない)。同じ訪問の中での重み付けだけ、メモリに持つ
+    const _shown = {}, _clock = {};
+    const shown = (id) => _shown[id] || 0;
+    const addShown = (id) => { _shown[id] = shown(id) + 1; };
+    const lastClock = (id) => _clock[id] || 0;
 
     // ---- 画面 ----
     const ov = document.createElement('canvas');
@@ -207,7 +209,7 @@
     let pend = null, nextAt = performance.now() + DIR.first[0] + rnd() * DIR.first[1], emitted = 0;
     function msUntilMinute(m) { const n = new Date(), s = (m - n.getMinutes() + 60) % 60; return s * 60000 - n.getSeconds() * 1000 - n.getMilliseconds(); }
     function choose(now) {
-      for (const ev of EVENTS) if (ev.form === 'clock' && now - lastClock(ev.id) > 3600000) { const ms = msUntilMinute(ev.minute); if (ms <= DIR.omen[0]) { localStorage.setItem('anom-c-' + ev.id, now); return { ev, at: now + Math.max(0, ms), t0: now, om: 0 }; } }
+      for (const ev of EVENTS) if (ev.form === 'clock' && now - lastClock(ev.id) > 3600000) { const ms = msUntilMinute(ev.minute); if (ms <= DIR.omen[0]) { _clock[ev.id] = now; return { ev, at: now + Math.max(0, ms), t0: now, om: 0 }; } }
       const pool = EVENTS.filter((e) => e.form !== 'clock' && !A.some((a) => a.ev.id === e.id));
       if (!pool.length) return null;
       const w = pool.map((e) => 1 / Math.pow(1 + shown(e.id), 1.5)), tot = w.reduce((s, x) => s + x, 0);

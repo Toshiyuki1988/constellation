@@ -193,7 +193,7 @@ const topC=mkC(4096,320),topT=gl.createTexture();
 
 /* ---------- 時間をかけて、台の上で伸びるもの(滞在の秒数を、訪問をまたいで貯める) ---------- */
 const GKEY='kawauchi-grown',FKEY='kawauchi-found';
-let grown=+(localStorage.getItem(GKEY)||0),found=!!localStorage.getItem(FKEY),lastSave=0,quiet=0,whispered=false;
+let grown=0,found=false,lastSave=0,quiet=0,whispered=false;
 const stageOf=()=>Math.max(0,Math.min(1,(grown-40)/480));
 function drawPlant(c,w,h,s,paper){const x=c.getContext('2d');x.clearRect(0,0,w,h);if(paper){x.fillStyle='#f5efe0';x.fillRect(0,0,w,h);}
  const u=h/256,bx=w/2,by=h-6*u,top=by-(10+210*s)*u;x.lineCap='round';
@@ -211,7 +211,7 @@ gl.bindTexture(gl.TEXTURE_2D,plantT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_M
 
 function drawPlinth(now,vp,eye){
  const dt=Math.min(.1,(now-(drawPlinth.t||now))/1000);drawPlinth.t=now;
- if(!document.hidden&&!el('lb').classList.contains('on')){grown+=dt;if(now-lastSave>5000){lastSave=now;try{localStorage.setItem(GKEY,String(Math.floor(grown)));}catch(e){}}}
+ if(!document.hidden&&!el('lb').classList.contains('on')){grown+=dt;}
  const s=stageOf(),q=Math.floor(s*64);
  if(q!==plantQ&&s>0){plantQ=q;drawPlant(plantC,128,256,q/64,false);gl.bindTexture(gl.TEXTURE_2D,plantT);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,plantC);}
  gl.enable(gl.DEPTH_TEST);useP(P_QUAD);gl.bindBuffer(gl.ARRAY_BUFFER,QVBO);attr(P_QUAD,'aPos',3,5,0);attr(P_QUAD,'aUv',2,5,3);gl.uniformMatrix4fv(P_QUAD.u('uVP'),false,vp);
@@ -252,7 +252,7 @@ function sproutLook(force){
  const lb=el('lb');lb.querySelector('img').src=c.toDataURL('image/png');lb.classList.add('txt');
  lb.querySelector('.tx').innerHTML='<small>台の上に、一本</small>撮った写真には、なかったもの。\n\n誰も置かなかった芽が、台の砂の上で伸びている。気づくためには、台をよく見る必要があった。\n\n野田幸江の作品は、人工物のウレタンの什器に、土や植物を置く。解説板は、そこに「人間の働きかけと、それを超えて生じるものとが共にある姿」を見る。ここで伸びたのは、その「超えて生じるもの」の側にいる。\n\n川内倫子の《4%》が向き合うのは、私たちが認識できる世界のごく一部と、その外にある世界。二つは「ひとつにはならないが、ともに存在している」(解説板)。見えないまま伸びていたものを、あなたは見た。\n\n(論考 §3・§4 と結びつく読み)';
  lb.querySelector('p').textContent='クリックで閉じる';lb.classList.add('on');
- if(!found){found=true;try{localStorage.setItem(FKEY,String(Date.now()));}catch(e){}}return true;}
+ if(!found){found=true;}return true;}
 
 '''
 cut('/* ================= 中庭のブラウン管', '/* ================= 歩く・描く', PLINTH)
