@@ -282,6 +282,10 @@ out_lines[idx[0]] = (" {let tn=-1e9,tf=1e9;const o=[px,py],dv=[rx,ry],lo=[PL.x0,
   "if(hit&&tn<=tf&&tn>.05&&tn<perp&&tn<3.4){const hx=px+rx*tn;res={src:PSEG[Math.max(0,Math.min(PSEG.length-1,Math.floor((hx-PL.x0)/(PL.x1-PL.x0)*PSEG.length)))],perp:tn};}}")
 out_lines[idx[0]] = ' '  # 台の写真は、物ごとに pickDai で選ぶ(区間ごとではない)
 out = '\n'.join(out_lines)
+rep("const WH=1,EYE=.5,ZI=", "let EYE=.5,eyeT=.5;const WH=1,ZI=")   # 目の高さを変えられる(背伸び・しゃがむ)
+rep("if(keys.v||keys.rc||keys.Home)recenter=true;", "if(keys.v||keys.rc||keys.Home){recenter=true;eyeT=.5;} if(keys.z||keys.eu)eyeT=Math.min(.95,eyeT+dt*.6);if(keys.x||keys.ed)eyeT=Math.max(.2,eyeT-dt*.6);EYE+=(eyeT-EYE)*Math.min(1,dt*10);")
+rep('<button data-k="rc" title="視点を水平に戻す">⊙</button>', '<button data-k="ed" title="しゃがむ(X)">⤵</button><button data-k="eu" title="背伸び(Z)">⤴</button><button data-k="rc" title="視点と高さを戻す">⊙</button>')
+rep("見上げ/見下げ R/F・縦ドラッグ", "見上げ/見下げ R/F・縦ドラッグ ・ 背伸び/しゃがむ Z/X")
 rep("let px=1.5,py=1.5,pa=g[1][2]?Math.PI/2:0;", "let px=11.5,py=13.5,pa=-Math.PI/2;")
 cut('const ZT={', 'const stand=', r'''const ZT={
  F:['入口 — 解説板','会場に掲げられていた文章を、機械で読み取って掲げている。'],
@@ -348,7 +352,7 @@ function openZukan(){
      <div style="flex:1"><h3>${it.k}　${it.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</h3>野田幸江 / 「それを生きる」の台の上の作品。<br><small style="color:#aaa">${o?'左は、会場の写真から切り抜いた、実際の作品(図録の位置と、台の写真の見た目からの推測)。':'左は、図録の図の切り抜き。この作品は、会場の写真のどこに写っているか、まだ決められていません。'}</small>
      ${o?`<br><button class="zb">台の前へ行く</button>`:''}</div>
      ${o?`<div class="zr"><img src="IMG_${o.photo}.jpg"><small>切り抜いた元の写真(IMG_${o.photo})</small></div>`:''}`;
-    const gb=zd.querySelector('.zb');if(gb)gb.onclick=()=>{close();let gx=25.5-(5+(it.px-68)/1020*15.5),gy=8.7;if(!stand(gx,gy)){gy=9.2;}px=gx;py=gy;pa=-Math.PI/2;pitch=-.5;recenter=false;};};
+    const gb=zd.querySelector('.zb');if(gb)gb.onclick=()=>{close();let gx=25.5-(5+(it.px-68)/1020*15.5),gy=8.7;if(!stand(gx,gy)){gy=9.2;}px=gx;py=gy;pa=-Math.PI/2;pitch=-.8;eyeT=.85;recenter=false;};};
    zm.appendChild(b);}
  }
  z.classList.add('on');}
