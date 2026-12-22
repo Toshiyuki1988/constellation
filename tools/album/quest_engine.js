@@ -44,7 +44,7 @@ if(CFG.collect){
  setInterval(()=>{if(fin||document.hidden||$('lb').classList.contains('on')||noneN>=NONE.length)return;
   if(performance.now()-waitT<(noneN?70000:50000))return;whisper(NONE[noneN],7000);noneN++;waitT=performance.now();},4000);
  ui();return;}
-let step=0,seen=[],said={},lastSay=0,sayN=0,lastAct=performance.now(),beacon=true,wT=0,s1src=null,anomSeen=0,remN=0;
+let step=0,seen=[],said={},lastSay=0,sayN=0,lastAct=performance.now(),beacon=true,wT=0,s1src=null,anomSeen=0,anomFound=0,remN=0;
 let waitT=0,noneN=0; // 3段目で、何も起きない間の合図用(段に入った時刻/最後に何かが起きた時刻、出したヒントの数)
 const NONE=CFG.none||['まだ何も起きてないみたい。異変は、この1点の前とは限らないよ。止まって、ほかの壁もゆっくり見てみて。','起きる前に、ちいさな音やひとことがあることも。耳をすませて、画面のすみまで見てみて。','終わったあとかもしれないよ。ひとつ終わると、また次が来る。あわてないで。'];
 const whisper=(t,ms)=>{wh.textContent=t;wh.style.opacity=1;clearTimeout(wT);wT=setTimeout(()=>{wh.style.opacity=0;},ms||7000);};
@@ -73,7 +73,7 @@ setInterval(ping,CFG.beacon==='pulse'?3400:2600);
 function advance(to,key,txt,n){step=to;if(to===2){waitT=performance.now();noneN=0;}chime(n);ui();say(key,txt,true);}
 function onClosed(info){lastAct=performance.now();if(step>=3)return;const f=info.file;if(f&&!seen.includes(f))seen.push(f);
  if(step===0){const ok=CFG.s1.kind==='dai'?info.dai:(f&&!isBoard(f));if(ok){s1src=f;advance(1,'s1',CFG.say[0],2);}return;}
- if(step===1&&f&&f===CFG.s2.board){advance(2,'s2',CFG.say[1],3);if(CFG.s3.kind==='anomaly'&&anomSeen>0)done();return;}}
+ if(step===1&&f&&f===CFG.s2.board){advance(2,'s2',CFG.say[1],3);if(CFG.s3.kind==='anomaly'&&anomFound>0)done();return;}}
 function done(){if(step>=3)return;step=3;chime(4);ui();say('s3',CFG.say[2],true);}
 // 拡大表示の開閉を見張る(ページの look() には触らない)
 const lb=$('lb');let open=null;
@@ -81,7 +81,9 @@ new MutationObserver(()=>{const on=lb.classList.contains('on');
  if(on&&!open){const im=lb.querySelector('img'),m=(decodeURIComponent(im&&im.src||'').match(/(IMG_[^/]*?\.jpe?g)/i)||[])[1];open={file:m||null,dai:/実際の写真/.test((lb.querySelector('p')||{}).textContent||'')};}
  else if(!on&&open){const o=open;open=null;setTimeout(()=>onClosed(o),500);}}).observe(lb,{attributes:true,attributeFilter:['class']});
 // 異変の開始(ghost/anomaly.js から)と、手作りの異変の発見(川内展: found)
-window.ANOM_ON_START=a=>{waitT=performance.now();if(a&&a.ev&&a.ev.carrier==='speak')return;anomSeen++;if(step===2&&CFG.s3.kind==='anomaly')setTimeout(done,6000);};
+window.ANOM_ON_START=a=>{waitT=performance.now();if(a&&a.ev&&a.ev.carrier==='speak')return;anomSeen++;};
+// 旧方式の展(レボハン): 異変が始まっただけでなく、実際に見えた(遭遇した)時に、3段目を終える
+if(CFG.s3.kind==='anomaly'){window.ANOM_SEEN_TRACK=true;window.ANOM_ON_FOUND=a=>{if(a&&a.ev&&a.ev.carrier==='speak')return;anomFound++;if(step===2)setTimeout(done,2500);};}
 if(CFG.s3.kind==='flag')setInterval(()=>{try{if(step===2&&found)done();}catch(e){}},700);
 $('qgo').addEventListener('click',go);
 $('qsnd').addEventListener('click',()=>{beacon=!beacon;$('qsnd').textContent=beacon?'♪ しるべ: あり':'♪ しるべ: なし';});

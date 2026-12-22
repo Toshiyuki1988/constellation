@@ -87,8 +87,9 @@
     // 遭遇 → 幽霊のコメント → 達成(ANOM_ON_FOUND)
     function onSeen(a) {
       a.seen = true; const I = interp(a.ev.id), lines = I.say && I.say.length ? I.say : [];
-      if (lines.length) { say(lines[0], 5500); if (lines[1]) setTimeout(() => say(lines[1], 5500), 5800); }
-      setTimeout(() => { if (window.ANOM_ON_FOUND) { try { window.ANOM_ON_FOUND(a); } catch (e) {} } }, lines.length ? 4000 : 1500);
+      const q = !!window.ANOM_QUEST;  // 収集型でない展(旧方式)は、開始時に一言済み。遭遇の知らせだけ出す
+      if (q && lines.length) { say(lines[0], 5500); if (lines[1]) setTimeout(() => say(lines[1], 5500), 5800); }
+      setTimeout(() => { if (window.ANOM_ON_FOUND) { try { window.ANOM_ON_FOUND(a); } catch (e) {} } }, q && lines.length ? 4000 : 1500);
       log({ id: a.ev.id, decision: 'seen', visSec: +(a.vis || 0).toFixed(1) });
     }
     const los = (ax, ay, bx, by) => { for (let i = 1; i < 14; i++) { const f = i / 14; if (M.wallAt(Math.floor(ax + (bx - ax) * f), Math.floor(ay + (by - ay) * f))) return false; } return true; };
@@ -296,7 +297,7 @@
         const a = A[i], c = carriers[a.ev.carrier]; a.t += dt;
         if (a.t < 0) continue;                       // 間をあけて戻ってくる出来事の、待っている間
         c.update(a, dt, now); c.draw(a, now);
-        if (window.ANOM_QUEST && !a.seen && visibleNow(a)) { a.vis = (a.vis || 0) + dt; if (a.vis >= seenNeed(a)) onSeen(a); }
+        if ((window.ANOM_QUEST || window.ANOM_SEEN_TRACK) && !a.seen && visibleNow(a)) { a.vis = (a.vis || 0) + dt; if (a.vis >= seenNeed(a)) onSeen(a); }
         if (a.t >= a.life) {
           if (c.end) c.end(a);
           if (a.ev.form === 'periodic' && (a.n = (a.n || 0) + 1) < 3) { a.t = -a.ev.period; a.life = a.ev.dur * .6; }  // 一度きりでなく、間をあけて数回だけ戻る
