@@ -29,16 +29,21 @@ html,body{margin:0;height:100%;background:#0b0907;color:#eee;font-family:'Yu Got
 #lb{gap:14px}#lb .in{display:flex;gap:18px;align-items:flex-start;max-width:96vw;max-height:86vh}#lb img{max-width:62vw;max-height:84vh;object-fit:contain}#lb.txt img{max-width:46vw}#lb .tx{display:none;max-width:44vw;max-height:84vh;overflow:auto;font-size:14px;line-height:1.8;color:#eee;white-space:pre-wrap;background:#0008;padding:14px 18px;border-radius:6px}#lb.txt .tx{display:block}#lb .tx small{display:block;color:#b9ad90;margin-bottom:8px}
 #lb p{margin:10px 0 0;font-size:13px;color:#ddd}
 #cross{left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff6}
+#quest{left:14px;top:64px;width:min(270px,70vw);background:#000a;border:1px solid #fff3;border-radius:8px;padding:8px 12px;pointer-events:auto}
+#quest .qs{display:flex;gap:8px;font-size:12px;color:#8a806a}#quest .qs span.on{color:#ffe9a8;font-weight:600}#quest .qs span.done{color:#9fcf9a;text-decoration:line-through}
+#quest p{margin:6px 0;font-size:13px;line-height:1.5;color:#eadcc0}#quest .qb{display:flex;gap:8px}#quest button{background:#0007;color:#f0d9a8;border:1px solid #fff4;border-radius:14px;padding:3px 11px;font-size:12px;cursor:pointer}
+#quest.fin{opacity:.55}
 #whisper{left:30px;bottom:150px;max-width:240px;background:#fffffff0;color:#222;font:13px/1.5 system-ui,sans-serif;padding:7px 12px;border-radius:14px;opacity:0;transition:opacity .5s}
 </style></head><body>
 <canvas id="view"></canvas>
 <div class="hud" id="top"><a href="../地図.html">← 地図</a><b>タンディウェ・ムリウ — Camo(誉田屋源兵衛 竹院の間)</b> 　<span style="opacity:.7">移動 WASD/矢印 ・ 視点 ←→/ドラッグ ・ 見上げ/見下げ R/F・縦ドラッグ ・ 水平に戻す V/Home/⊙ ・ 見る Enter/タップ</span><button id="snd">♪ 足音: 最初の操作で始まります</button></div>
 <div class="hud" id="card"><h1></h1><p></p></div>
+<div class="hud" id="quest"><div class="qs"><span data-s="0">① 見る</span><span data-s="1">② 読む</span><span data-s="2">③ 気づく</span></div><p id="qt"></p><div class="qb"><button id="qgo">そこへ行く</button><button id="qsnd">♪ しるべ: あり</button></div></div>
 <div class="hud" id="cross"></div>
 <div class="hud" id="cap"></div>
 <div class="hud" id="whisper"></div>
 <canvas class="hud" id="mini" width="252" height="182"></canvas>
-<div class="hud" id="pad"><button id="guide" title="幽霊に、気になる場所へ連れて行ってもらう" style="width:auto;border-radius:23px;padding:0 14px;font-size:13px">連れて行って</button><button data-k="pu">⤒</button><button data-k="pd">⤓</button><button data-k="rc" title="視点を水平に戻す">⊙</button><button data-k="tl">⟲</button><button data-k="tf">▲</button><button data-k="tr">⟳</button><button data-k="tb">▼</button></div>
+<div class="hud" id="pad"><button data-k="pu">⤒</button><button data-k="pd">⤓</button><button data-k="rc" title="視点を水平に戻す">⊙</button><button data-k="tl">⟲</button><button data-k="tf">▲</button><button data-k="tr">⟳</button><button data-k="tb">▼</button></div>
 <div id="lb"><div class="in"><img alt=""><div class="tx"></div></div><p></p></div>
 <script>
 const D=__D__;
@@ -391,7 +396,7 @@ function render(now){
  const V=new Float32Array([R[0],U[0],-F[0],0, R[1],U[1],-F[1],0, R[2],U[2],-F[2],0, -dot(R,eye),-dot(U,eye),dot(F,eye),1]);
  figUpdate(now);drawWorld(now,mul(Pm,V),eye,{F,R,U,ty},zn);
  if(!(hiTick%3))drawMini(z);hiUpdate();
- if(z!==cur){cur=z;el('card').querySelector('h1').textContent=ZT[z][0];el('card').querySelector('p').textContent=ZT[z][1];el('card').classList.add('on');cardT=now+5000;el('cap').textContent=CAP[z]||'';}
+ if(z!==cur){cur=z;if(ZLINE[z])say('z'+z,ZLINE[z]);el('card').querySelector('h1').textContent=ZT[z][0];el('card').querySelector('p').textContent=ZT[z][1];el('card').classList.add('on');cardT=now+5000;el('cap').textContent=CAP[z]||'';}
  if(now>cardT)el('card').classList.remove('on');
 }
 let last=performance.now();
@@ -465,24 +470,53 @@ const LINES={ // 作品ごとの一言(段に関係ない作品にも1行ずつ�
  'img7641':'矢羽根の柄。まっすぐ飛ぶ意志、って板にあったね。'};
 function say(key,txt,force){const now=performance.now(),z=ZG[Math.floor(py)][Math.floor(px)];
  if(Q.said[key])return;                                    // 同じ台詞は繰り返さない
- if(!force){if(now-lastSay<60000)return;if((sayCount[z]||0)>=3)return;}  // 60秒あける。1部屋に3回まで
+ if(!force){if(now-lastSay<22000)return;if((sayCount[z]||0)>=6)return;}  // 60秒あける。1部屋に3回まで
  lastSay=now;sayCount[z]=(sayCount[z]||0)+1;Q.said[key]=1;saveQ();whisper(txt,7000);}
+const STAGE=[
+ {t:'まず、気になる作品を1点、Enter(またはタップ)で拡大して、よく見よう。',go:'作品の前へ行く',hint:'壁の窓のように光っている作品の前に立って、Enterを押してみて。'},
+ {t:'入口の解説板を、Enterで拡大して読もう。作品の見方のヒントがあるよ。',go:'解説板の前へ行く',hint:'通り庭の入口の、いちばん手前の壁に、解説板があるよ。'},
+ {t:'牡丹の間の壁を、じっくり見よう。柄の中に、ほかに立っているものは?',go:'牡丹の間の壁へ行く',hint:'牡丹の間の奥の壁に近づくと、何かの輪郭が見えてくるかも。'}];
+const ZLINE={F:'ここは通り庭。奥へ進みながら、気になる作品の前でEnterを押してみよう。',R:'窓の向こうは坪庭。竹が揺れているね。',A:'衝立ごとに布の色が違う。作品は、色の中の窓みたい。',B:'座敷だ。のれんは通れるよ。触ると揺れる。',C:'牡丹の間。壁が、ぜんぶ柄だね。',D:'ここは「一如」。着物は、両面から見られるよ。',E:'行き止まりの、小さな床の間。'};
+let lastAct=performance.now();
+function stageTarget(){const st=Q.step;if(st>=3)return null;
+ if(st===0){let b=null,bd=1e9;for(const sp of spots){if(!ARTSRC.has(sp.src))continue;const d=Math.hypot(sp.x-px,sp.y-py)+(Q.seen.includes(sp.src)?1000:0);if(d<bd){bd=d;b=sp;}}return b;}
+ if(st===1)return spots.find(sp=>sp.src===BOARD1)||null;
+ return{x:FIGC.x,y:2.7,a:-Math.PI/2,wx:FIGC.x,wy:1.0};}
+function updateQuestUI(){const q=el('quest');q.classList.toggle('fin',Q.step>=3);
+ q.querySelectorAll('.qs span').forEach(sp=>{const i=+sp.dataset.s;sp.className=Q.step>i?'done':Q.step===i?'on':'';});
+ if(Q.step>=3){el('qt').textContent='見つけた。鑑賞ノートは、あなたの記憶の中に。';el('qgo').style.display='none';el('qsnd').style.display='none';}
+ else{el('qt').textContent=STAGE[Q.step].t;el('qgo').textContent=STAGE[Q.step].go;}}
+function goStage(){const t=stageTarget();if(!t)return;px=t.x;py=t.y;pa=t.a;pitch=0;kick();lastAct=performance.now();whisper(STAGE[Q.step].hint,6000);}
+/* 音のしるべ: 今の目的の方向から、やわらかい鈴の音(左右と高さで方向、音量で距離) */
+let beacon=true;
+function chime(n){const A=AU.A;if(!A||!AU.on)return;const t0=A.currentTime;[0,1,2].slice(0,n).forEach((k,i)=>{const o=A.createOscillator(),g=A.createGain();o.type='sine';o.frequency.value=[523,659,784,988][i];g.gain.setValueAtTime(0,t0+i*.14);g.gain.linearRampToValueAtTime(.12,t0+i*.14+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+i*.14+.9);o.connect(g);g.connect(AU.master);o.start(t0+i*.14);o.stop(t0+i*.14+1);});}
+function beaconPing(){const A=AU.A;if(!A||!AU.on||!beacon||Q.step>=3||document.hidden||el('lb').classList.contains('on'))return;const t=stageTarget();if(!t)return;
+ const wx=t.wx!==undefined?t.wx:t.x,wy=t.wy!==undefined?t.wy:t.y,d=Math.hypot(wx-px,wy-py);if(d<1.2)return;
+ let rel=Math.atan2(wy-py,wx-px)-pa;rel=Math.atan2(Math.sin(rel),Math.cos(rel));const pan=Math.sin(rel),front=Math.cos(rel)>0;
+ const o=A.createOscillator(),g=A.createGain(),pn=A.createStereoPanner?A.createStereoPanner():null,t0=A.currentTime;o.type='sine';o.frequency.value=front?740:440;
+ const vol=.03+.11*Math.max(0,1-d/22);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.03);g.gain.exponentialRampToValueAtTime(.0001,t0+.7);
+ o.connect(g);if(pn){pn.pan.value=pan;g.connect(pn);pn.connect(AU.master);}else g.connect(AU.master);o.start(t0);o.stop(t0+.8);}
+setInterval(beaconPing,2600);
+el('qgo').addEventListener('click',()=>goStage());
+el('qsnd').addEventListener('click',()=>{beacon=!beacon;el('qsnd').textContent=beacon?'♪ しるべ: あり':'♪ しるべ: なし';});
+// 止まっている時の声かけ(段ごとに違う文)。進めない人を、そっと促す
+setInterval(()=>{if(Q.step>=3||document.hidden||el('lb').classList.contains('on'))return;if(performance.now()-lastAct<70000)return;Q.rem=(Q.rem||0)+1;say('rem'+Q.rem,STAGE[Q.step].hint+'(左上の「そこへ行く」でも行けるよ)');},15000);
+updateQuestUI();
 function onLook(src){ // 拡大を閉じた直後に呼ぶ
- if(figFound||!src)return;const id=(src.match(/IMG_(\d+)/)||[])[1];if(!Q.seen.includes(src)){Q.seen.push(src);}
- if(Q.step===0&&ARTSRC.has(src)){Q.step=1;saveQ();say('s1',LINES.step1,true);return;}
- if(Q.step===1&&src===BOARD1){Q.step=2;saveQ();say('s2',LINES.step2,true);return;}
+ lastAct=performance.now();if(figFound||!src)return;const id=(src.match(/IMG_(\d+)/)||[])[1];if(!Q.seen.includes(src)){Q.seen.push(src);}
+ if(Q.step===0&&ARTSRC.has(src)){Q.step=1;saveQ();chime(2);updateQuestUI();say('s1',LINES.step1+'(次は、入口の解説板を読もう)',true);return;}
+ if(Q.step===1&&src===BOARD1){Q.step=2;saveQ();chime(3);updateQuestUI();say('s2',LINES.step2+'(牡丹の間へ行ってみよう)',true);return;}
  if(id&&LINES['img'+id])say('i'+id,LINES['img'+id]);
  // ヒント: 時間でなく、何点見たかで強める
  const n=Q.seen.length;let h=Q.hint;if(n>=6&&Q.step>=2)h=Math.max(h,1);if(n>=10&&Q.step>=2)h=Math.max(h,2);if(n>=14&&Q.step>=2)h=Math.max(h,3);
  if(h>Q.hint){Q.hint=h;saveQ();if(h===1)say('h1','牡丹の間の壁、花の数をかぞえたくなる柄だったな。',true);else if(h===2)say('h2','牡丹の間の、いちばん奥の壁の近くに、もう一度立ってみて。',true);else say('h3','ミニマップに、うっすら印をつけたよ。',true);}}
-function guideToFig(){px=FIGC.x;py=3.2;pa=-Math.PI/2;recenter=true;kick();whisper('ここだよ。壁をよく見て。',5000);}
 const REWARD='柄の中に、人が立っていた。\n\n〈Camo〉は「姿を隠すこと」を意味する camouflage に由来する。しかし本シリーズは、ともすれば見過ごされ、切り捨てられてしまいかねない存在に光を当て、その姿を可視化する(解説板)。\n\n溶けているのは、消えるためではなく、そこに立つため。\n\n――――\nこの人影は、会場にはありません。迷宮が足したものです。元の壁は、牡丹のワックス・プリントでした。柄を人の形にずらして重ねると、見えるか見えないかは、写真ではなく、継ぎ目に気づく目の側にあることが分かります。';
 T['hidden:figure']=REWARD;
 function whisper(s,ms){const w=el('whisper');w.textContent=s;w.style.opacity=1;clearTimeout(wTimer);wTimer=setTimeout(()=>{w.style.opacity=0;},ms||6000);}
 function figAlpha(now){if(figFound)return .8+.2*Math.sin(now*.002);const d=Math.hypot(px-FIGC.x,py-FIGC.y),boost=Q.step>=2?1.5:1,mx=Q.step>=2?.7:.5;return Math.max(0,Math.min(mx,(3.4*boost-d)/2.2*mx))*(.8+.2*Math.sin(now*.0016));}
 function figUpdate(now){}
 function revealFig(){if(figFound)return;figFound=true;try{localStorage.setItem(FIGKEY,'1');}catch(e){}
- figTile.c=figCanvas(true);texUpdate(figTile);Q.step=3;saveQ();whisper('…見つけた。ううん、見つけてもらった、のかな。',7000);}
+ figTile.c=figCanvas(true);texUpdate(figTile);Q.step=3;saveQ();chime(4);updateQuestUI();whisper('…見つけた。ううん、見つけてもらった、のかな。',7000);}
 
 /* ================= 入力 ================= */
 addEventListener('keydown',e=>{
@@ -493,7 +527,6 @@ addEventListener('keydown',e=>{
  if(e.key==='PageUp'||e.key==='PageDown')e.preventDefault();
  keys[e.key.length===1?e.key.toLowerCase():e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.key.length===1?e.key.toLowerCase():e.key]=false;});
-el('guide').addEventListener('click',()=>{if(Q.step>=1)guideToFig();else whisper('まずは、気になる作品の前でEnterを押して、よく見てみよう。',5000);});
 document.querySelectorAll('#pad button[data-k]').forEach(b=>{const k=b.dataset.k;const on=e=>{keys[k]=true;e.preventDefault();},off=()=>{keys[k]=false;};
  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);});
 let drag=null;
