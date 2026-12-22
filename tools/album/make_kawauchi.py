@@ -27,12 +27,12 @@ HALL_W = ['9305']
 ALCOVE = ['9288', '9290', '9296', '9297', '9300', '9308']               # 奥の部屋
 PSEG = ['9292', '9293', '9294', '9298', '9301', '9302', '9303', '9309']  # 台の上(西から東へ、撮った並び)
 photos = HALL_N + HALL_S + HALL_W + ALCOVE
-D = {'items': [{'img': P(n), 'zone': 'A'} for n in photos]}
+D = {'items': [{'img': P(n), 'zone': 'A'} for n in photos] + [{'img': '図鑑.svg', 'zone': 'A'}]}   # 図鑑.svg は make_zukan.py が作る
 T = {}
 for n in BOARDS:
     t = (DST / '読み取り' / f'IMG_{n}.txt').read_text(encoding='utf-8').strip()
     T[P(n)] = t
-SEQ = [{'src': P(n), 'kind': 'board', 't': ''} for n in BOARDS] + [{'src': P(n), 'kind': 'photo', 't': ''} for n in photos]
+SEQ = [{'src': P(n), 'kind': 'board', 't': ''} for n in BOARDS] + [{'src': P(n), 'kind': 'photo', 't': ''} for n in photos] + [{'src': '図鑑.svg', 'kind': 'photo', 't': ''}]   # 図鑑.svg は make_zukan.py が作る
 js = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
 
 src = SRC.read_text(encoding='utf-8')
@@ -117,6 +117,7 @@ const hang=(x,y,f,n,z,tight)=>faceTile.set(key(x,y,f),photoTile(P(n),1,z,tight))
 [4,7,10,13,16,19,22].forEach((x,i)=>hang(x,3,'S',HALLN[i],'A'));
 [4,7,17,20,23].forEach((x,i)=>hang(x,11,'N',HALLS[i],'A'));
 hang(1,7,'E',HALLW[0],'A');
+faceTile.set(key(15,11,'N'),photoTile('図鑑.svg',1,'A',true));   // 図鑑(野田幸江の作品リストの描き直し)
 faceTile.set(key(9,12,'E'),boardTile(P(BOARDS[0])));faceTile.set(key(9,13,'E'),boardTile(P(BOARDS[1])));
 faceTile.set(key(14,12,'W'),boardTile(P(BOARDS[2])));faceTile.set(key(14,13,'W'),boardTile(P(BOARDS[3])));
 hang(25,4,'S',ALC[0],'B',true);hang(27,4,'S',ALC[1],'B',true);hang(29,6,'W',ALC[2],'B',true);hang(29,8,'W',ALC[3],'B',true);
