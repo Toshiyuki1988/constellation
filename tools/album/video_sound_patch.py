@@ -1,5 +1,5 @@
 """映像の近くでだけ鳴る音を、迷宮ページへ埋め込む(コードだけ。音声・配置の設定はアルバム側 `音/映像の音.json`)。
-設定: {"file":"映像の音","imgs":["作品の写真の stem(部分一致)",...],"near":1.8,"far":6.5,"vol":.32}
+設定: {"file":"映像の音","imgs":["作品の写真の stem(部分一致)",...],"near":1.8,"far":6.5,"vol":.32,"floor":0}
 音声ファイル `<file>.m4a|.mp3|.wav|.ogg` が展覧会フォルダの `音/` にある時だけ鳴る。無ければ何もしない。冪等。
 使い方: python video_sound_patch.py "<展覧会フォルダ名>" """
 import json, pathlib, sys
@@ -19,7 +19,7 @@ const start=()=>{if(started)return;started=true;let i=0;
   a.addEventListener('error',tryNext,{once:true});a.play().then(()=>{au=a;}).catch(()=>{});};tryNext();};
 ['keydown','pointerdown','touchstart'].forEach(ev=>addEventListener(ev,start,{once:false,passive:true}));
 setInterval(()=>{if(!au)return;const on=!(window.MAZE&&window.MAZE.snd&&window.MAZE.snd.on&&!window.MAZE.snd.on());
- const d=near();let t=on?Math.max(0,Math.min(1,1-(d-C.near)/(C.far-C.near))):0;t=t*t*(3-2*t);
+ const d=near();let t=on?Math.max(0,Math.min(1,1-(d-C.near)/(C.far-C.near))):0;t=t*t*(3-2*t);t=on?(C.floor||0)+(1-(C.floor||0))*t:0;
  vol+=(t*C.vol-vol)*.25;try{au.volume=Math.max(0,Math.min(1,vol));}catch(e){}},120);})();""" % json.dumps(cfg, ensure_ascii=False)
 s = s.replace('</body>', B + '<script>' + js + '</script>' + E + '\n</body>', 1)
 page.write_text(s, encoding='utf-8')
