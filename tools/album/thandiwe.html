@@ -489,7 +489,7 @@ function updateQuestUI(){const q=el('quest');q.classList.toggle('fin',Q.step>=3)
 function goStage(){const t=stageTarget();if(!t)return;px=t.x;py=t.y;pa=t.a;pitch=0;kick();lastAct=performance.now();whisper(STAGE[Q.step].hint,6000);}
 /* 音のしるべ: 今の目的の方向から、やわらかい鈴の音(左右と高さで方向、音量で距離) */
 let beacon=true;
-function chime(n){const A=AU.A;if(!A||!AU.on)return;const t0=A.currentTime;[0,1,2].slice(0,n).forEach((k,i)=>{const o=A.createOscillator(),g=A.createGain();o.type='sine';o.frequency.value=[523,659,784,988][i];g.gain.setValueAtTime(0,t0+i*.14);g.gain.linearRampToValueAtTime(.12,t0+i*.14+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+i*.14+.9);o.connect(g);g.connect(AU.master);o.start(t0+i*.14);o.stop(t0+i*.14+1);});}
+function chime(n){} // 段をこなした合図の音は鳴らさない(ゲーム的なアラームは入れない)
 function beaconPing(){const A=AU.A;if(!A||!AU.on||!beacon||Q.step>=3||document.hidden||el('lb').classList.contains('on'))return;const t=stageTarget();if(!t)return;
  const wx=t.wx!==undefined?t.wx:t.x,wy=t.wy!==undefined?t.wy:t.y,d=Math.hypot(wx-px,wy-py);if(d<1.2)return;
  let rel=Math.atan2(wy-py,wx-px)-pa;rel=Math.atan2(Math.sin(rel),Math.cos(rel));const pan=Math.sin(rel),front=Math.cos(rel)>0;

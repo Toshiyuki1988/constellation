@@ -26,7 +26,7 @@ function target(){if(step>=3)return null;
  if(CFG.s3.at.src){const sp=(s1src&&CFG.s3.at.src==='s1')?spots.find(q=>(q.src||'').endsWith(s1src)):spots.find(q=>(q.src||'').endsWith(CFG.s3.at.src));return sp||null;}
  return CFG.s3.at;}
 function go(){const t=target();if(!t)return;px=t.x;py=t.y;pa=t.a;if(typeof pitch!=='undefined')pitch=0;lastAct=performance.now();whisper(CFG.hint[step],6000);}
-function chime(n){const A=AU.A;if(!A||!AU.on)return;const t0=A.currentTime;for(let i=0;i<n;i++){const o=A.createOscillator(),g=A.createGain();o.type='sine';o.frequency.value=[523,659,784,988][i];g.gain.setValueAtTime(0,t0+i*.14);g.gain.linearRampToValueAtTime(.12,t0+i*.14+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+i*.14+.9);o.connect(g);g.connect(AU.master);o.start(t0+i*.14);o.stop(t0+i*.14+1);}}
+function chime(n){} // 段をこなした合図の音は鳴らさない(ゲーム的なアラームは入れない)
 function ping(){const A=AU.A;if(!A||!AU.on||!beacon||step>=3||document.hidden||$('lb').classList.contains('on'))return;
  if(step===2&&CFG.s3.kind==='anomaly')return; // 3段目(待つ)は、しるべを止める(幽霊の声かけも控える)
  const t=target();if(!t)return;const wx=t.wx!==undefined?t.wx:t.x,wy=t.wy!==undefined?t.wy:t.y,d=Math.hypot(wx-px,wy-py);if(d<1.2)return;
