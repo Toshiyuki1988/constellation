@@ -174,14 +174,21 @@ PLINTH = r'''/* ================= 長い白い台と、台の上(野田幸江の
 // 台の上の物 1 つずつに、その物がよく写っている実際の写真を割り当てる(タップ・Enter で出る)
 const PYC0=320/(PL.y1-PL.y0);
 const DAIOBJ=[
- {k:'mound',x:11.41,vy:154,w:.45,photo:'9293',label:'砂の山',no:['a-4','6'],cat:'a-4 土(隣に 6 チューリップのめしべ)'},{k:'dish',x:5.9,vy:120,w:.2,photo:'9307',label:'ガラスの皿',cat:'水と植物の入った皿(作品リストとの対応は未確定)'},
- {k:'disc',x:8.6,vy:95,w:.17,photo:'9301',label:'丸い小片'},{k:'cube',x:9.3,vy:215,w:.09,photo:'9301',label:'白い小片'},
- {k:'patch',x:13.6,vy:205,w:.2,photo:'9308',label:'茶色の粉の四角'},{k:'chip',x:12.9,vy:250,w:.07,photo:'9301',label:'橙の小片'},
- {k:'seeds',x:15.4,vy:150,w:.45,photo:'9293',label:'白い針のような列',cat:'種の作品のどれか(a-2 フヨウ種・a-3 ススキ種・a-7 雑草種・a-8 タンポポ種・a-13 翁草種 など)'},{k:'cubes6',x:10.05,vy:219,w:.2,photo:'9293',label:'白い立方体',no:['28'],cat:'28 田んぼ — 米のキューブ —'},
- {k:'block',x:14.19,vy:97,w:.17,photo:'9301',label:'黒い塊と、錆びた跡',no:['a-6'],cat:'a-6 鉄筋'},{k:'sandsq',x:SP.x,vy:206,w:.36,photo:'9301',label:'砂の四角と、並んだ種',no:['30','31','a-21'],cat:'30 蜘蛛の糸とサツキ / 31 田んぼ — 稲の根と米 — / a-21 米粒'},
- {k:'boulder',x:17.34,y:7.66,w:.36,up:1,photo:'9304',label:'大きな岩',no:['20'],cat:'20 なでる — ゆらゆら・綿毛と土と圧 —'},{k:'foil',x:12.73,y:7.26,w:.28,up:1,photo:'9293',label:'銀色の玉',no:['7'],cat:'7 白の凝縮 2026〜 ③'},
- {k:'wool',x:6.12,y:7.62,w:.14,up:1,photo:'9301',label:'綿の玉',no:['32'],cat:'32 白の凝縮 2026〜 ①'},{k:'stone1',x:9.8,y:7.3,w:.13,up:1,photo:'9301',label:'灰色の石'},
- {k:'sponge',x:18.93,y:7.3,w:.2,up:1,photo:'9304',label:'灰色の四角い塊',no:['11'],cat:'11 田んぼ — 稲の根・スクエア手織り —'},{k:'wool',x:7.9,y:7.7,w:.13,up:1,photo:'9292',label:'綿の玉',cat:'対応未確定(a-9 ガマ・わた毛 など)'}];
+ {k:'mound',x:11.46,vy:154,w:0.45,photo:'9293',label:'砂の山',no:['a-4']},
+ {k:'dish',x:14.8,vy:54,w:0.2,photo:'9292',label:'ガラスの皿',no:['a-7']},
+ {k:'disc',x:5.33,vy:177,w:0.17,photo:'9301',label:'茶色の泥の塊',no:['a-22']},
+ {k:'cube',x:7.29,vy:44,w:0.09,photo:'9301',label:'白い小さな四角',no:['1']},
+ {k:'patch',x:15.62,vy:169,w:0.2,photo:'9308',label:'ピンクの粉の四角',no:['a-9']},
+ {k:'chip',x:9.51,vy:266,w:0.07,photo:'9301',label:'橙の四角',no:['29']},
+ {k:'seeds',x:10.3,vy:54,w:0.45,photo:'9293',label:'白い針のような列',no:['5']},
+ {k:'cubes6',x:10.05,vy:219,w:0.2,photo:'9293',label:'白い立方体',no:['28']},
+ {k:'block',x:8.36,vy:218,w:0.17,photo:'9301',label:'黒い塊と、錆びた跡',no:['a-20']},
+ {k:'sandsq',x:SP.x,vy:206,w:0.36,photo:'9301',label:'砂の四角と、並んだ種',no:['30','31','a-21']},
+ {k:'boulder',x:17.34,y:7.66,w:0.36,up:1,photo:'9304',label:'大きな岩',no:['20']},
+ {k:'foil',x:12.73,y:7.26,w:0.28,up:1,photo:'9293',label:'銀色の玉',no:['7']},
+ {k:'wool',x:8.24,y:7.31,w:0.14,up:1,photo:'9301',label:'淡い円盤',no:['3']},
+ {k:'stone1',x:6.12,y:7.62,w:0.13,up:1,photo:'9301',label:'灰色の綿の玉',no:['32']},
+ {k:'sponge',x:19.19,y:7.49,w:0.2,up:1,photo:'9304',label:'灰色の四角い塊',no:['12']}];
 for(const o of DAIOBJ){if(o.y===undefined)o.y=PL.y0+o.vy/PYC0;}
 const topC=mkC(4096,320),topT=gl.createTexture();
 {const x=topC.getContext('2d'),r=rng(9272);x.fillStyle='#f3eedb';x.fillRect(0,0,4096,320);
@@ -305,9 +312,10 @@ rep("const BOARDV=", "const WC=" + json.dumps(WC, ensure_ascii=False) + ";\ncons
 rep("lb.querySelector('p').textContent='クリックで閉じる';lb.classList.add('on');}\nel('lb').addEventListener('click'",
     "lb.querySelector('p').textContent=(wc?wc+'(作品リストより)':'クリックで閉じる');lb.classList.add('on');}\nel('lb').addEventListener('click'")
 # ===== 図鑑: 図の作品をタップすると、題・図の切り抜きの拡大・台の上の実際の写真が出る =====
+ZKC = json.loads((DST / '図鑑切抜.json').read_text(encoding='utf-8')) if (DST / '図鑑切抜.json').exists() else {}
 ZKDATA = json.loads((DST / '図鑑データ.json').read_text(encoding='utf-8')) if (DST / '図鑑データ.json').exists() else {'items': []}
 ZKJS = r"""
-const ZK=__ZK__;
+const ZK=__ZK__,ZKC=__ZKC__;
 function openZukan(){
  let z=el('zk');
  if(!z){
@@ -330,20 +338,20 @@ function openZukan(){
   z.querySelector('.zx').onclick=close;z.addEventListener('click',e=>{if(e.target===z)close();});
   addEventListener('keydown',e=>{if(e.key==='Escape'&&z.classList.contains('on')){e.stopPropagation();close();}},true);
   for(const it of ZK.items){const b=document.createElement('button');
-   b.style.cssText=`left:${(it.cx-ZK.r)/ZK.W*100}%;top:${(it.cy-ZK.r)/ZK.H*100}%;width:${2*ZK.r/ZK.W*100}%;height:${2*ZK.r/ZK.H*100}%`;b.title=it.k+' '+it.t;
+   b.style.cssText=`left:${(it.cx-ZK.r)/ZK.W*100}%;top:${(it.cy-ZK.r)/ZK.H*100}%;width:${2*ZK.r/ZK.W*100}%;height:${2*ZK.r/ZK.H*100}%`;b.title=it.k+' '+it.t;if(!ZKC[it.k])b.style.border='2px dashed #8888';
    b.onclick=()=>{zm.querySelectorAll('button.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
-    const s=2.5,o=DAIOBJ.find(o=>(o.no||[]).includes(it.k));
-    const real=o?`<div class="zc" style="width:240px;height:240px;background:#e9e4d3 url(台/${o.k}.png) center/contain no-repeat"></div>`:`<div class="zc" style="background-image:url(IMG_9274.jpg);background-size:${1200*s}px auto;background-position:${-(it.px-40)*s}px ${-(it.py-40)*s}px"></div>`;
+    const s=2.5,r=ZKC[it.k],o=r&&{png:r.png,photo:r.photo};
+    const real=o?`<div class="zc" style="width:240px;height:240px;background:#e9e4d3 url(台/${o.png}.png) center/contain no-repeat"></div>`:`<div class="zc" style="background-image:url(IMG_9274.jpg);background-size:${1200*s}px auto;background-position:${-(it.px-40)*s}px ${-(it.py-40)*s}px"></div>`;
     zd.innerHTML=`${real}
-     <div style="flex:1"><h3>${it.k}　${it.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</h3>野田幸江 / 「それを生きる」の台の上の作品。<br><small style="color:#aaa">${o?'左は、会場の写真から切り抜いた、実際の作品(対応は見た目からの推測)。':'左は、図録の図の切り抜き。この作品の、会場の写真の切り抜きは、まだ対応していません。'}</small>
+     <div style="flex:1"><h3>${it.k}　${it.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</h3>野田幸江 / 「それを生きる」の台の上の作品。<br><small style="color:#aaa">${o?'左は、会場の写真から切り抜いた、実際の作品(図録の位置と、台の写真の見た目からの推測)。':'左は、図録の図の切り抜き。この作品は、会場の写真のどこに写っているか、まだ決められていません。'}</small>
      ${o?`<br><button class="zb">台の前へ行く</button>`:''}</div>
-     ${o?`<div class="zr"><img src="${P(o.photo).replace('縮小/','')}"><small>台の上の実際の写真(${o.label})</small></div>`:''}`;
-    const gb=zd.querySelector('.zb');if(gb)gb.onclick=()=>{close();let gx=o.x,gy=8.7;if(!stand(gx,gy)){gy=9.2;}px=gx;py=gy;pa=-Math.PI/2;pitch=-.5;recenter=false;};};
+     ${o?`<div class="zr"><img src="IMG_${o.photo}.jpg"><small>切り抜いた元の写真(IMG_${o.photo})</small></div>`:''}`;
+    const gb=zd.querySelector('.zb');if(gb)gb.onclick=()=>{close();let gx=5+(it.px-68)/1020*15.5,gy=8.7;if(!stand(gx,gy)){gy=9.2;}px=gx;py=gy;pa=-Math.PI/2;pitch=-.5;recenter=false;};};
    zm.appendChild(b);}
  }
  z.classList.add('on');}
 """
-rep("function look(sx,sy){", ZKJS.replace('__ZK__', json.dumps(ZKDATA, ensure_ascii=False, separators=(',', ':'))) + "\nfunction look(sx,sy){")
+rep("function look(sx,sy){", ZKJS.replace('__ZK__', json.dumps(ZKDATA, ensure_ascii=False, separators=(',', ':'))).replace('__ZKC__', json.dumps(ZKC, ensure_ascii=False, separators=(',', ':'))) + "\nfunction look(sx,sy){")
 rep("center=castCenter();if(!center||!center.src||center.perp>4)return;", "center=castCenter();if(!center||!center.src||center.perp>4)return;if(center.src==='図鑑.svg'){openZukan();return;}")
 # 図鑑.svg は、ページに埋め込む(サーバー ghost/server.mjs は .svg を配らないため、別ファイルとして読めない)
 import base64 as _b64
