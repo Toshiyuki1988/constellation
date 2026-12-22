@@ -454,10 +454,9 @@ function hiUpdate(){if(++hiTick%8)return;const turn=Math.abs(Math.atan2(Math.sin
 
 /* ================= 隠し要素(仕様と止め方は 隠し要素.md): 牡丹の壁に、柄へ溶けた人 ================= */
 const FIGKEY='thandiwe-found',FIGC={x:9.5,y:1.0};
-let figFound=!!localStorage.getItem(FIGKEY),wTimer=0;
+let figFound=false,wTimer=0; // 発見は記録しない(開くたびに最初から)
 /* ---- 段階的な手がかり(見る → 読む → 気づく)。鍵は、作品を拡大する・解説板を開く、という鑑賞の行為そのもの。進み具合は localStorage ---- */
-const QKEY='thandiwe-quest';let Q={step:0,seen:[],said:{},hint:0};try{Object.assign(Q,JSON.parse(localStorage.getItem(QKEY)||'{}'));}catch(e){}
-const saveQ=()=>{try{localStorage.setItem(QKEY,JSON.stringify(Q));}catch(e){}};
+const QKEY='thandiwe-quest';let Q={step:0,seen:[],said:{},hint:0};const saveQ=()=>{}; // 進み具合も記録しない
 const ARTSRC=new Set(L.art.map(P)),BOARD1=P('7617');
 let lastSay=0,sayCount={},pendLine=null;
 const LINES={ // 作品ごとの一言(段に関係ない作品にも1行ずつ。解説板の語だけを使う)
@@ -516,7 +515,7 @@ T['hidden:figure']=REWARD;
 function whisper(s,ms){const w=el('whisper');w.textContent=s;w.style.opacity=1;clearTimeout(wTimer);wTimer=setTimeout(()=>{w.style.opacity=0;},ms||6000);}
 function figAlpha(now){if(figFound)return .8+.2*Math.sin(now*.002);const d=Math.hypot(px-FIGC.x,py-FIGC.y),boost=Q.step>=2?1.5:1,mx=Q.step>=2?.7:.5;return Math.max(0,Math.min(mx,(3.4*boost-d)/2.2*mx))*(.8+.2*Math.sin(now*.0016));}
 function figUpdate(now){}
-function revealFig(){if(figFound)return;figFound=true;try{localStorage.setItem(FIGKEY,'1');}catch(e){}
+function revealFig(){if(figFound)return;figFound=true;
  figTile.c=figCanvas(true);texUpdate(figTile);Q.step=3;saveQ();chime(4);updateQuestUI();whisper('…見つけた。ううん、見つけてもらった、のかな。',7000);}
 
 /* ================= 入力 ================= */
