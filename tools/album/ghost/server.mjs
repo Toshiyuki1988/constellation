@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {makeVisitors} from './visitors.mjs';
+import {makeMemory} from './memory.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.GHOST_PORT || 8790);
@@ -73,6 +74,7 @@ function ask(prompt, {model = 'haiku', tools = '', system = SYSTEM, wait = 90000
 }
 
 const visitors = makeVisitors({root, exhibitions, ask});
+const memory = makeMemory({root, ask});
 
 // 論考の依頼。数分かかるので、受け付けてから裏で書き、画面は様子を聞きに来る
 let job = {state: 'none'};
@@ -121,7 +123,10 @@ function chat(req, res) {
       const talk = history.slice(-8).map((m) => `${m.me ? 'わたし' : '幽霊'}: ${String(m.text).slice(0, 500)}`).join('\n');
       const heard = Array.isArray(hints) ? hints.slice(-12).map((h) => `- ${String(h).slice(0, 300)}`).join('\n') : '';
       const walk = heard || quest ? `<歩いている間の出来事>\n幽霊がさっき言ったこと(古い順):\n${heard || 'なし'}\n画面に出ている次の目的: ${String(quest || 'なし').slice(0, 300)}\n</歩いている間の出来事>\n\n「わたし」が気づいたことを話したら、さっきの声かけとつなげて聞き返す。部屋の出来事の正体や正解は知らないので、言い当てたり判定したりしない。\n\n` : '';
-      send(200, {text: await ask(`<資料>\n${material(here)}\n</資料>\n\n${walk}<会話>\n${talk}\n</会話>\n\n${picture ? '添えた画像は、「わたし」が写真の上を光るペンで囲んだ部分(線の外は暗くしてある)。囲まれた所に見えるものを述べてよい。人の顔から名前は推測しない。' : ''}幽霊として、最後の「わたし」の言葉に返事をして。返事の文だけを書く。`, {image: picture})});
+      const text = await ask(`<資料>\n${material(here)}\n</資料>\n\n${memory.recall()}${walk}<会話>\n${talk}\n</会話>\n\n${picture ? '添えた画像は、「わたし」が写真の上を光るペンで囲んだ部分(線の外は暗くしてある)。囲まれた所に見えるものを述べてよい。人の顔から名前は推測しない。' : ''}幽霊として、最後の「わたし」の言葉に返事をして。返事の文だけを書く。`, {image: picture});
+      const last = history[history.length - 1];
+      if (last && last.me) try { memory.keep(last.text, text, here); } catch (e) { console.log('覚えられませんでした:', String(e.message).slice(0, 120)); }
+      send(200, {text});
     } catch (e) {
       send(500, {error: e.message});
     } finally {
