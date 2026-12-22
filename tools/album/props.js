@@ -1,6 +1,6 @@
 /* props.js — ClaudeBlender の小物(.json + .bin + .jpg)を迷宮に置く部品。コードだけ(画像・成果物は含めない)。
    迷宮ページの drawWorld の最後で PROPS.draw(now,vp,eye) を呼ぶ。座標は迷宮の格子(1 マス=約 3.2 m。WH=1,EYE=.5)。
-   def: {dir:'小物/名前', x, z, rot(Yまわり,rad), s(m→マス, 既定 .31), y, tint:[r,g,b], visible:()=>bool, rotZ:(now)=>rad(軸まわりの回転。葉のめくり用), sc:(now)=>倍率(0 で非表示), dy:(now)=>高さの加算, rotY:(now)=>Yまわりの加算, tint は関数も可, ghost:(now)=>0..1(幽霊として半透明に描く。縁が光り、ゆらぎ、走査線のように現れる。値が濃さ)} */
+   def: {dir:'小物/名前', x, z, rot(Yまわり,rad), s(m→マス, 既定 .31), y, tint:[r,g,b], visible:()=>bool, rotZ:(now)=>rad(軸まわりの回転。葉のめくり用), rotX:定数rad(前倒し), sc:(now)=>倍率(0 で非表示), dy:(now)=>高さの加算, rotY:(now)=>Yまわりの加算, tint は関数も可, ghost:(now)=>0..1(幽霊として半透明に描く。縁が光り、ゆらぎ、走査線のように現れる。値が濃さ)} */
 (function () {
   const LIST = [];
   let prog = null, gprog = null, G = null;
@@ -46,7 +46,8 @@
     const s = (def.s || .31) * (def.sc ? def.sc(now) : 1), ry = (def.rot || 0) + (def.rotY ? def.rotY(now) : 0), c = Math.cos(ry), sn = Math.sin(ry), a = def.rotZ ? def.rotZ(now) : 0, ca = Math.cos(a), sa = Math.sin(a);
     const Rz = [ca, sa, 0, -sa, ca, 0, 0, 0, 1], Ry = [c, 0, -sn, 0, 1, 0, sn, 0, c];   // 列優先 3x3
     const mm = (A, B) => { const o = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { let t = 0; for (let k = 0; k < 3; k++) t += A[k * 3 + i] * B[j * 3 + k]; o[j * 3 + i] = t; } return o; };
-    const R = mm(Ry, Rz), pv = def.pivot || [0, 0, 0];   // pivot: モデル(m)の回転軸の点。軸の周りに Rz を掛ける
+    const cx = Math.cos(def.rotX || 0), sx = Math.sin(def.rotX || 0), Rx = [1, 0, 0, 0, cx, sx, 0, -sx, cx];   // 定数の前倒し(面が水平な板を立てる時など)
+    const R = mm(Ry, mm(Rx, Rz)), pv = def.pivot || [0, 0, 0];   // pivot: モデル(m)の回転軸の点。軸の周りに Rz を掛ける
     const q = [pv[0] - (Rz[0] * pv[0] + Rz[3] * pv[1] + Rz[6] * pv[2]), pv[1] - (Rz[1] * pv[0] + Rz[4] * pv[1] + Rz[7] * pv[2]), pv[2] - (Rz[2] * pv[0] + Rz[5] * pv[1] + Rz[8] * pv[2])];
     const t = [Ry[0] * q[0] + Ry[3] * q[1] + Ry[6] * q[2], Ry[1] * q[0] + Ry[4] * q[1] + Ry[7] * q[2], Ry[2] * q[0] + Ry[5] * q[1] + Ry[8] * q[2]];
     return new Float32Array([R[0] * s, R[1] * s, R[2] * s, 0, R[3] * s, R[4] * s, R[5] * s, 0, R[6] * s, R[7] * s, R[8] * s, 0, def.x + t[0] * s, (def.y || 0) + (def.dy ? def.dy(now) : 0) + t[1] * s, def.z + t[2] * s, 1]);
