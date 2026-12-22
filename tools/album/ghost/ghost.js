@@ -40,7 +40,7 @@
   // 白い布。片目は小さな額縁、裾は一本の線にほどけていく
   const ghost = document.createElement('button');
   ghost.id = 'ghost';
-  ghost.title = '幽霊';
+  ghost.title = 'ダミー';
   ghost.innerHTML = `<svg width="64" height="84" viewBox="0 0 64 84">
 <path d="M32 4C16 4 10 18 10 34C10 50 6 60 4 68C10 66 12 72 17 71C22 70 23 64 29 66C34 68 35 74 41 72C46 70 47 66 54 67C50 58 54 48 54 34C54 18 48 4 32 4Z" fill="#fff" stroke="#111" stroke-width="1.6"/>
 <g class="eye"><rect x="19" y="26" width="11" height="13" fill="#fff" stroke="#111" stroke-width="2.4"/><rect x="22" y="31" width="5" height="5" fill="#111"/>
