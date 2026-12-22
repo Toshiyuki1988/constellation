@@ -19,6 +19,7 @@ export function makeVisitors({root, exhibitions, ask, dir = process.env.VISITOR_
   function works() {
     const out = [];
     for (const {id, dir: folder} of exhibitions()) {
+      if (process.env.VISITOR_ONLY && !id.includes(process.env.VISITOR_ONLY)) continue;  // 試す時に、展覧会を 1 つに絞る
       const page = read(path.join(folder, '迷宮.html'), Infinity);
       const m = page.match(/^const D=(\{.*\});?\r?$/m);
       if (!m) continue;
