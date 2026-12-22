@@ -312,11 +312,11 @@ function openZukan(){
  let z=el('zk');
  if(!z){
   const st=document.createElement('style');st.textContent=`#zk{position:fixed;inset:0;z-index:60;background:#000c;display:none;flex-direction:column;align-items:center;padding:10px;box-sizing:border-box;gap:8px}
-  #zk.on{display:flex}#zk .zm{position:relative;max-width:min(96vw,1500px);max-height:60vh;aspect-ratio:${ZK.W}/${ZK.H};flex:0 1 auto;background:#f7f4ec;border-radius:4px;overflow:hidden}
+  #zk.on{display:flex}#zk .zm{position:relative;width:min(96vw,1500px,calc(58vh*${ZK.W/ZK.H}));aspect-ratio:${ZK.W}/${ZK.H};flex:none;background:#f7f4ec;border-radius:4px;overflow:hidden}
   #zk .zm img{width:100%;height:100%;display:block;pointer-events:none}
   #zk .zm button{position:absolute;border:2px solid transparent;border-radius:50%;background:transparent;cursor:pointer;padding:0}
   #zk .zm button:hover,#zk .zm button.sel{border-color:#ffd54a;background:#ffd54a33}
-  #zk .zd{width:min(96vw,1100px);flex:1 1 auto;min-height:150px;display:flex;gap:14px;background:#26272e;color:#eee;border-radius:6px;padding:12px;box-sizing:border-box;overflow:auto;font:14px/1.6 "Yu Gothic","Hiragino Sans",sans-serif}
+  #zk .zd{width:min(96vw,1100px);flex:1 1 0;min-height:150px;display:flex;gap:14px;background:#26272e;color:#eee;border-radius:6px;padding:12px;box-sizing:border-box;overflow:auto;font:14px/1.6 "Yu Gothic","Hiragino Sans",sans-serif}
   #zk .zc{width:200px;height:200px;flex:none;background-repeat:no-repeat;border:2px solid #fff;border-radius:6px}
   #zk .zr{width:200px;flex:none}#zk .zr img{width:200px;border-radius:6px;display:block}#zk .zr small{color:#aaa;display:block}
   #zk h3{margin:0 0 4px;font-size:18px}#zk .zb{background:#c9a227;color:#000;border:0;border-radius:4px;padding:6px 12px;cursor:pointer;margin-top:8px}
