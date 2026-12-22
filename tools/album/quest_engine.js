@@ -1,0 +1,57 @@
+/* ===== quest_engine.js: 3段のクエスト(見る→読む→気づく)の共通部品(2026-12-22)。
+ マップ部屋のページの、非同期の即時関数の末尾に埋め込む(quest_patch.py)。
+ 前提(ページ側): px,py,pa(let)、spots(x,y,a,src)、el()、拡大表示 #lb(class 'on')、AU(Web Audio)。
+ 設定 CFG: {id, boards:[板のファイル名], s1:{kind:'art'|'dai'}, s2:{board}, s3:{kind:'anomaly'|'flag', at:{src}|{x,y,a}},
+  beacon:'bell'|'pulse'|'soil', text:[3段の目的], go:[3つのボタン名], hint:[3つ], say:[3段の幽霊の一言], idle:[待っている間の声かけ]} ===== */
+(function(){
+const CFG=__CFG__;
+const st=document.createElement('style');st.textContent=`#quest{position:fixed;left:14px;top:64px;width:min(270px,70vw);background:#000a;border:1px solid #fff3;border-radius:8px;padding:8px 12px;z-index:5;color:#eee;font-family:'Yu Gothic','Hiragino Sans',sans-serif;text-shadow:0 1px 3px #000}
+#quest .qs{display:flex;gap:8px;font-size:12px;color:#8a806a}#quest .qs span.on{color:#ffe9a8;font-weight:600}#quest .qs span.done{color:#9fcf9a}#quest .qs span.done::before{content:'✓ '}
+#quest p{margin:6px 0;font-size:13px;line-height:1.5;color:#eadcc0}#quest .qb{display:flex;gap:8px}#quest button{background:#0007;color:#f0d9a8;border:1px solid #fff4;border-radius:14px;padding:3px 11px;font-size:12px;cursor:pointer}
+#quest.fin{opacity:.55}#qwhisper{position:fixed;left:30px;bottom:150px;max-width:240px;background:#fffffff0;color:#222;font:13px/1.5 system-ui,sans-serif;padding:7px 12px;border-radius:14px;opacity:0;transition:opacity .5s;z-index:6;pointer-events:none}`;
+document.head.appendChild(st);
+const root=document.createElement('div');root.id='quest';root.innerHTML='<div class="qs"><span data-s="0">① 見る</span><span data-s="1">② 読む</span><span data-s="2">③ 気づく</span></div><p id="qt"></p><div class="qb"><button id="qgo"></button><button id="qsnd">♪ しるべ: あり</button></div>';document.body.appendChild(root);
+const wh=document.createElement('div');wh.id='qwhisper';document.body.appendChild(wh);
+const $=id=>document.getElementById(id);
+let step=0,seen=[],said={},lastSay=0,sayN=0,lastAct=performance.now(),beacon=true,wT=0,s1src=null,anomSeen=0,remN=0;
+const whisper=(t,ms)=>{wh.textContent=t;wh.style.opacity=1;clearTimeout(wT);wT=setTimeout(()=>{wh.style.opacity=0;},ms||7000);};
+function say(key,t,force){const n=performance.now();if(said[key])return;if(!force){if(n-lastSay<22000||sayN>=12)return;}lastSay=n;sayN++;said[key]=1;whisper(t);}
+const isBoard=f=>CFG.boards.includes(f);
+function ui(){root.classList.toggle('fin',step>=3);root.querySelectorAll('.qs span').forEach(s=>{const i=+s.dataset.s;s.className=step>i?'done':step===i?'on':'';});
+ if(step>=3){$('qt').textContent='見つけた。鑑賞ノートは、あなたの記憶の中に。';$('qgo').style.display='none';$('qsnd').style.display='none';}
+ else{$('qt').textContent=CFG.text[step];$('qgo').textContent=CFG.go[step];}}
+function target(){if(step>=3)return null;
+ if(step===0){if(CFG.s1.kind==='dai')return CFG.s1.at;let b=null,bd=1e9;for(const sp of spots){const f=(sp.src||'').split('/').pop();if(!sp.src||isBoard(f))continue;const d=Math.hypot(sp.x-px,sp.y-py)+(seen.includes(f)?1000:0);if(d<bd){bd=d;b=sp;}}return b;}
+ if(step===1)return spots.find(sp=>(sp.src||'').endsWith(CFG.s2.board))||null;
+ if(CFG.s3.at.src){const sp=(s1src&&CFG.s3.at.src==='s1')?spots.find(q=>(q.src||'').endsWith(s1src)):spots.find(q=>(q.src||'').endsWith(CFG.s3.at.src));return sp||null;}
+ return CFG.s3.at;}
+function go(){const t=target();if(!t)return;px=t.x;py=t.y;pa=t.a;if(typeof pitch!=='undefined')pitch=0;lastAct=performance.now();whisper(CFG.hint[step],6000);}
+function chime(n){const A=AU.A;if(!A||!AU.on)return;const t0=A.currentTime;for(let i=0;i<n;i++){const o=A.createOscillator(),g=A.createGain();o.type='sine';o.frequency.value=[523,659,784,988][i];g.gain.setValueAtTime(0,t0+i*.14);g.gain.linearRampToValueAtTime(.12,t0+i*.14+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+i*.14+.9);o.connect(g);g.connect(AU.master);o.start(t0+i*.14);o.stop(t0+i*.14+1);}}
+function ping(){const A=AU.A;if(!A||!AU.on||!beacon||step>=3||document.hidden||$('lb').classList.contains('on'))return;
+ if(step===2&&CFG.s3.kind==='anomaly')return; // 3段目(待つ)は、しるべを止める(幽霊の声かけも控える)
+ const t=target();if(!t)return;const wx=t.wx!==undefined?t.wx:t.x,wy=t.wy!==undefined?t.wy:t.y,d=Math.hypot(wx-px,wy-py);if(d<1.2)return;
+ let rel=Math.atan2(wy-py,wx-px)-pa;rel=Math.atan2(Math.sin(rel),Math.cos(rel));const front=Math.cos(rel)>0,vol=.03+.11*Math.max(0,1-d/22),t0=A.currentTime;
+ const pn=A.createStereoPanner?A.createStereoPanner():null,g=A.createGain();let src,dur;
+ if(CFG.beacon==='soil'){src=A.createBufferSource();const b=A.createBuffer(1,A.sampleRate*.5,A.sampleRate),dd=b.getChannelData(0);for(let i=0;i<dd.length;i++)dd[i]=Math.random()*2-1;src.buffer=b;const f=A.createBiquadFilter();f.type='bandpass';f.frequency.value=front?420:260;f.Q.value=1.2;src.connect(f);f.connect(g);dur=.5;}
+ else{src=A.createOscillator();src.type='sine';src.frequency.value=CFG.beacon==='pulse'?(front?330:220):(front?740:440);src.connect(g);dur=CFG.beacon==='pulse'?1.1:.7;}
+ g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol*(CFG.beacon==='soil'?.8:1),t0+(CFG.beacon==='pulse'?.25:.03));g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+ if(pn){pn.pan.value=Math.sin(rel);g.connect(pn);pn.connect(AU.master);}else g.connect(AU.master);src.start(t0);src.stop(t0+dur+.1);}
+setInterval(ping,CFG.beacon==='pulse'?3400:2600);
+function advance(to,key,txt,n){step=to;chime(n);ui();say(key,txt,true);}
+function onClosed(info){lastAct=performance.now();if(step>=3)return;const f=info.file;if(f&&!seen.includes(f))seen.push(f);
+ if(step===0){const ok=CFG.s1.kind==='dai'?info.dai:(f&&!isBoard(f));if(ok){s1src=f;advance(1,'s1',CFG.say[0],2);}return;}
+ if(step===1&&f&&f===CFG.s2.board){advance(2,'s2',CFG.say[1],3);if(CFG.s3.kind==='anomaly'&&anomSeen>0)done();return;}}
+function done(){if(step>=3)return;step=3;chime(4);ui();say('s3',CFG.say[2],true);}
+// 拡大表示の開閉を見張る(ページの look() には触らない)
+const lb=$('lb');let open=null;
+new MutationObserver(()=>{const on=lb.classList.contains('on');
+ if(on&&!open){const im=lb.querySelector('img'),m=(decodeURIComponent(im&&im.src||'').match(/(IMG_[^/]*?\.jpe?g)/i)||[])[1];open={file:m||null,dai:/実際の写真/.test((lb.querySelector('p')||{}).textContent||'')};}
+ else if(!on&&open){const o=open;open=null;setTimeout(()=>onClosed(o),500);}}).observe(lb,{attributes:true,attributeFilter:['class']});
+// 異変の開始(ghost/anomaly.js から)と、手作りの異変の発見(川内展: found)
+window.ANOM_ON_START=a=>{if(a&&a.ev&&a.ev.carrier==='speak')return;anomSeen++;if(step===2&&CFG.s3.kind==='anomaly')setTimeout(done,6000);};
+if(CFG.s3.kind==='flag')setInterval(()=>{try{if(step===2&&found)done();}catch(e){}},700);
+$('qgo').addEventListener('click',go);
+$('qsnd').addEventListener('click',()=>{beacon=!beacon;$('qsnd').textContent=beacon?'♪ しるべ: あり':'♪ しるべ: なし';});
+setInterval(()=>{if(step>=3||document.hidden||$('lb').classList.contains('on'))return;if(step===2&&CFG.s3.kind==='anomaly')return;if(performance.now()-lastAct<70000)return;remN++;say('rem'+remN,CFG.hint[step]+'(左上の枠の「'+CFG.go[step]+'」でも行けるよ)');},15000);
+ui();
+})();

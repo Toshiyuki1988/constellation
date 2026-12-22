@@ -234,6 +234,7 @@
       const ev = p.ev, I = interp(ev.id);
       const a = { ev, t: 0, life: ev.dur, gain: d.gain, re: I.reaction || 'shy', say: I.say && I.say.length ? I.say : (ev.frag.length ? ev.frag : ['…']), tag: I.title || '' };
       carriers[ev.carrier].init(a, d.spot); A.push(a); emitted++; addShown(ev.id);
+      if (window.ANOM_ON_START) { try { window.ANOM_ON_START(a); } catch (e) {} }  // クエストが、出来事の開始を知る(読むだけ)
       if (!['drifter', 'speak'].includes(ev.carrier) && I.say && I.say.length) setTimeout(() => say(pick(I.say), 5500), 2500);  // 解釈層: 起きていることへの、ひとこと
       log({ id: ev.id, kind: ev.kind, carrier: ev.carrier, op: ev.op, form: ev.form, decision: d.action, gain: +d.gain.toFixed(2), waitedMs: Math.round(now - p.at), photos: ev.photos, frag: ev.frag, re: a.re });
     }
