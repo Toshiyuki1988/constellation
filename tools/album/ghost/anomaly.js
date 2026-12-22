@@ -254,11 +254,11 @@
     }
     // ---- 調整層: 出す / 遅らせる / 弱める / 見送る ----
     function direct(p, now) {
-      if (busy() || now - lastMove < DIR.quiet || A.some((a) => a.t >= 0)) return { action: 'delay', delayMs: 1500 };
+      if (busy() || (!window.ANOM_QUEST && now - lastMove < DIR.quiet) || A.some((a) => a.t >= 0)) return { action: 'delay', delayMs: 1500 };
       if (now - p.t0 > DIR.maxWait + (p.at - p.t0)) return { action: 'skip' };
       const c = carriers[p.ev.carrier], spot = c.ready(p.ev);
       if (!spot) return { action: 'delay', delayMs: 2000 };
-      const gain = (emitted === 0 ? DIR.firstGain : 1) * (p.ev.form === 'progressive' ? Math.min(1.4, 1 + daysSince / 120) : 1);
+      const gain = (emitted === 0 && !window.ANOM_QUEST ? DIR.firstGain : 1) * (p.ev.form === 'progressive' ? Math.min(1.4, 1 + daysSince / 120) : 1);
       return { action: gain < 1 ? 'attenuate' : 'emit', gain: Math.min(1, gain), spot };
     }
     function start(p, d, now) {
@@ -281,7 +281,7 @@
       if (ov.width !== w || ov.height !== h) { ov.width = w; ov.height = h; }
       og.setTransform(q, 0, 0, q, 0, 0); og.clearRect(0, 0, innerWidth, innerHeight);
       if (!M.snd.on()) { /* 音が出ない間も、見た目の出来事は続ける */ }
-      if (!pend && !A.some((a) => a.t >= 0) && now >= nextAt - DIR.omen[0]) { pend = choose(now); if (!pend) schedule(now); }
+      if (!window.ANOM_QUEST && !pend && !A.some((a) => a.t >= 0) && now >= nextAt - DIR.omen[0]) { pend = choose(now); if (!pend) schedule(now); }
       if (pend) {
         omen(pend, now);
         if (now >= pend.at) {
@@ -303,6 +303,8 @@
         }
       }
     };
+    // クエスト用: 作品小窓を閉じた時など、外から「この異変を始めて」と頼む(時間では始まらない)。始められなければ false
+    window.ANOM_TRIGGER = (id) => { if (!M || pend || A.some((a) => a.ev.id === id)) return false; const ev = EVENTS.find((e) => e.id === id); if (!ev) return false; const t = performance.now(); pend = { ev, at: t, t0: t, om: 3 }; return true; };
     window.ANOM_DEBUG = { events: () => EVENTS.length, ids: () => EVENTS.map((e) => e.id), active: () => A.length, list: () => A, probe: (id, now) => { const ev = EVENTS.find((e) => e.id === id), c = carriers[ev.carrier]; return { busy: busy(), sinceMove: Math.round(now - lastMove), ready: !!c.ready(ev), pend: !!pend, active: A.length, nextAt: Math.round(nextAt) }; }, force: (id) => { pend = { ev: EVENTS.find((e) => e.id === id) || EVENTS[0], at: performance.now(), t0: performance.now(), om: 3 }; } };
   }
 })();

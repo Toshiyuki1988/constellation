@@ -16,12 +16,19 @@ const $=id=>document.getElementById(id);
 
 // ---- 収集型(異変を見つけるクエスト): 遭遇(視界に入った)→ 幽霊のコメント → 1つ達成。3段のクエストの代わりに使う ----
 if(CFG.collect){
- const C=CFG.collect,ids=C.ids,found=new Set(),NONE=CFG.none||[];let waitT=performance.now(),noneN=0,fin=false;
+ const C=CFG.collect,ids=C.ids,found=new Set(),NONE=CFG.none||[];let waitT=performance.now(),noneN=0,fin=false,lastClose=0;
  window.ANOM_QUEST=true;window.ANOM_EXCLUDE=C.exclude||[];window.ANOM_FOUND=found;
  root.innerHTML='<div class="qs"><span class="on">異変を見つけよう　<b id="qn"></b></span></div><p id="qt"></p><div id="ql" style="display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:12px;color:#8a806a"></div>';
  const ui=()=>{$('qn').textContent=found.size+' / '+ids.length;
   $('qt').textContent=fin?'ぜんぶ見つけた。鑑賞ノートは、あなたの記憶の中に。':C.text;
   $('ql').innerHTML=ids.map(i=>found.has(i)?'<span style="color:#9fcf9a">✓ '+C.titles[i]+'</span>':'<span>？</span>').join('');root.classList.toggle('fin',fin);};
+ // 作品小窓を閉じた時、その作品に結びついた異変を始める(結びつきは、異変の写真の1枚目。写真のないものは CFG.collect.trigger で指定)
+ const base=f=>decodeURIComponent(f||'').split('/').pop();
+ let trigM=null;const trig=()=>{if(trigM)return trigM;const evs=(window.ANOM_SEED||{}).events;if(!evs)return {};trigM={};for(const id of ids){const ev=evs.find(x=>x.id===id);const f=(C.trigger&&C.trigger[id])||(ev&&ev.photos&&ev.photos[0]&&base(ev.photos[0]));if(f)(trigM[f]=trigM[f]||[]).push(id);}return trigM;}; // 異変の素.js は、ページの後ろで読まれるので、使う時に作る
+ const lbx=$('lb');let openF=null;
+ new MutationObserver(()=>{const on=lbx.classList.contains('on');
+  if(on&&!openF){const im=lbx.querySelector('img'),m=(decodeURIComponent(im&&im.src||'').match(/(IMG_[^/]*?\.jpe?g)/i)||[])[1];openF=m||'?';}
+  else if(!on&&openF){const f=openF;openF=null;lastClose=performance.now();setTimeout(()=>{for(const id of (trig()[f]||[]))if(!found.has(id)&&window.ANOM_TRIGGER&&window.ANOM_TRIGGER(id))break;},400);}}).observe(lbx,{attributes:true,attributeFilter:['class']});
  window.ANOM_ON_START=()=>{waitT=performance.now();};
  window.ANOM_ON_FOUND=a=>{const id=a&&a.ev&&a.ev.id;if(!ids.includes(id)||found.has(id))return;found.add(id);waitT=performance.now();noneN=0;ui();
   if(found.size===ids.length){fin=true;ui();setTimeout(()=>whisper(C.final,8000),6500);}};

@@ -6,7 +6,7 @@ CFGS = {
  '04-23_Linder Sterling': {
   'id':'linder','boards':['IMG_7491.jpg','IMG_7492.jpg','IMG_7494.jpg','IMG_7496.jpg','IMG_7497.jpg','IMG_7498.jpg','IMG_7498(1).jpg','IMG_7498(2).jpg','IMG_7498(3).jpg'],
   's1':{'kind':'art'},'s2':{'board':'IMG_7492.jpg'},'s3':{'kind':'anomaly','at':{'src':'s1'}},'beacon':'bell',
-  'none':['まだ何も起きてないみたい。異変は、1点目の前とは限らないよ。止まって、ほかの壁も、ゆっくり見てみて。','起きる前に、ちいさな音や、ひとことがあることも。耳をすませて、画面のすみまで見てみて。','終わったあとかもしれないよ。ひとつ終わると、また次が来る。あわてないで。'],
+  'none':['まだ何も起きてないみたい。気になる作品を、タップかEnterで拡大して、閉じてみて。','作品ごとに、ちがうことが起きるよ。まだ開いていない作品も、開いてみて。','入口の板も、ひとつの作品かもしれないよ。'],
   'text':['気になる作品を1点、Enter(またはタップ)で拡大して、同じ顔が並ぶ中の小さな違いを探そう。','入口の作家の言葉(IMG_7492の板)を、Enterで拡大して読もう。「他者の認識を変える」とあるよ。','さっきの作品の前に戻って、止まって待とう。この部屋が、あなたの見え方を変えにくるかも。'],
   'go':['作品の前へ行く','作家の言葉の前へ行く','作品の前へ戻る'],
   'hint':['壁の窓のように光る作品の前でEnterを押してみて。','入口の近くの壁に、作家の言葉の板があるよ。','1点目の作品の前で、歩かずに、少し待ってみて。'],
@@ -43,8 +43,19 @@ for i in _keep:
     t0 = _interp[i]['title']
     _titles[i] = t0 if sum(1 for j in _keep if _interp[j]['title'] == t0) == 1 else t0 + '①②③'[[j for j in _keep if _interp[j]['title'] == t0].index(i)]
 CFGS[_L]['collect'] = {'ids': _keep, 'exclude': _exc, 'titles': _titles,
-  'text': '壁の前で止まって、ゆっくり見てみよう。起きたことが視界に入ると、幽霊くんが声をかけるよ。',
+  'trigger': {'e16310': 'IMG_7492.jpg'},
+  'text': '気になる作品を、タップかEnterで拡大して、閉じてみよう。作品ごとに、何かが起きるかもしれないよ。起きたことが視界に入ると、幽霊くんが声をかけるよ。',
   'final': '9つ、ぜんぶ見つけたね。ここは、見るたびに少し変わる場所だったんだ。'}
+def embed_ocr(folder):
+    p = A / folder / '迷宮.html'; s = p.read_text(encoding='utf-8')
+    T = {}
+    for f in sorted((A / folder / '読み取り').glob('*.txt')):
+        txt = f.read_text(encoding='utf-8').strip()
+        if len(txt) >= 60: T['縮小/' + f.stem + '.jpg'] = txt   # 数文字しか読めなかったものは、ノイズなので載せない
+    m = re.search(r'const T=\{.*?\};\n', s, re.S)
+    if m:
+        s = s[:m.start()] + 'const T=' + json.dumps(T, ensure_ascii=False) + ';\n' + s[m.end():]; p.write_text(s, encoding='utf-8'); print('OCR 文:', len(T), '点')
+embed_ocr(_L)
 for folder, cfg in CFGS.items():
     p = A / folder / '迷宮.html'; s = p.read_text(encoding='utf-8')
     s = re.sub(r'/\* QUEST-ENGINE-BEGIN \*/.*?/\* QUEST-ENGINE-END \*/\n', '', s, flags=re.S)
