@@ -342,7 +342,7 @@ function pickDai(sx,sy){ // タップした画面の位置に、いちばん近�
   const d=Math.hypot(qx-sx,qy-sy);if(d<bd){bd=d;best=c;}}
  return best&&bd<110?best.o:null;}
 function showDai(o){
- const lb=el('lb');lb.querySelector('img').src=P(o.photo).replace('縮小/','');lb.classList.remove('txt');lb.querySelector('.tx').innerHTML='';
+ const lb=el('lb');lb.querySelector('img').src=P(o.photo).replace('縮小/','');const _tr=trHtml(o.no);lb.classList.toggle('txt',!!_tr);lb.querySelector('.tx').innerHTML=_tr;
  lb.querySelector('p').textContent=o.label+'(実際の写真。クリックで閉じる)';lb.classList.add('on');}
 function sproutLook(force){
  const s=stageOf();if(s<.1)return false;const dx=SP.x-px,dy=SP.y-py,d=Math.hypot(dx,dy);if(d>(force?9:3.4))return false;
@@ -408,13 +408,20 @@ rep("const tx=T[center.src],lb=el('lb');",
 WC = json.loads((DST / '作品リスト対応.json').read_text(encoding='utf-8')) if (DST / '作品リスト対応.json').exists() else {}
 rep("const BOARDV=", "const WC=" + json.dumps(WC, ensure_ascii=False) + ";\nconst BOARDV=")
 # 壁の写真の拡大時: 作品リストの行を、題の欄に出す
+rep("lb.classList.toggle('txt',!!tx);lb.querySelector('.tx').innerHTML=tx?'<small>解説板の、機械による読み取り(誤りを含みます)</small>'+tx.replace(/[&<]/g,c=>c==='&'?'&amp;':'&lt;'):'';",
+    "const _tr=trHtml(null,center.src.split('/').pop());lb.classList.toggle('txt',!!(tx||_tr));lb.querySelector('.tx').innerHTML=(tx?'<small>解説板の、機械による読み取り(誤りを含みます)</small>'+tx.replace(/[&<]/g,c=>c==='&'?'&amp;':'&lt;'):'')+(tx&&_tr?'\\n\\n':'')+_tr;")
 rep("lb.querySelector('p').textContent='クリックで閉じる';lb.classList.add('on');}\nel('lb').addEventListener('click'",
     "lb.querySelector('p').textContent=(wc?wc+'(作品リストより)':'クリックで閉じる');lb.classList.add('on');}\nel('lb').addEventListener('click'")
 # ===== 図鑑: 図の作品をタップすると、題・図の切り抜きの拡大・台の上の実際の写真が出る =====
 ZKC = json.loads((DST / '図鑑切抜.json').read_text(encoding='utf-8')) if (DST / '図鑑切抜.json').exists() else {}
+TRACE = json.loads((DST / '訪問者の痕跡.json').read_text(encoding='utf-8')) if (DST / '訪問者の痕跡.json').exists() else {'who': '', 'zukan': {}, 'wall': {}}
 ZKDATA = json.loads((DST / '図鑑データ.json').read_text(encoding='utf-8')) if (DST / '図鑑データ.json').exists() else {'items': []}
 ZKJS = r"""
-const ZK=__ZK__,ZKC=__ZKC__;
+const ZK=__ZK__,ZKC=__ZKC__,TR=__TR__;
+// 訪問者の痕跡: 通りがかりの自然学者の覚え書き(創作)。keys の最初に見つかった感想を、読み物の形で返す
+function trHtml(keys,wall){const e=a=>a.replace(/[&<]/g,c=>c==='&'?'&amp;':'&lt;');let t=null;
+ if(wall)t=TR.wall[wall];else for(const k of (keys||[])){if(TR.zukan[k]){t=TR.zukan[k];break;}}
+ return t?'<small style="color:#9fc7a0;display:block;margin-bottom:6px">訪問者の痕跡 — '+e(TR.who)+'</small>'+e(t):'';}
 function openZukan(){
  let z=el('zk');
  if(!z){
@@ -444,13 +451,14 @@ function openZukan(){
     zd.innerHTML=`${real}
      <div style="flex:1"><h3>${it.k}　${it.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</h3>野田幸江 / 「それを生きる」の台の上の作品。<br><small style="color:#aaa">${o?'左は、会場の写真から切り抜いた、実際の作品(図録の位置と、台の写真の見た目からの推測)。':'左は、図録の図の切り抜き。この作品は、会場の写真のどこに写っているか、まだ決められていません。'}</small>
      ${o?`<br><button class="zb">台の前へ行く</button>`:''}</div>
-     ${o?`<div class="zr"><img src="IMG_${o.photo}.jpg"><small>切り抜いた元の写真(IMG_${o.photo})</small></div>`:''}`;
+     ${o?`<div class="zr"><img src="IMG_${o.photo}.jpg"><small>切り抜いた元の写真(IMG_${o.photo})</small></div>`:''}
+     <div style="flex:1;border-left:1px solid #666;padding-left:12px;min-width:200px">${trHtml([it.k])||''}</div>`;
     const gb=zd.querySelector('.zb');if(gb)gb.onclick=()=>{close();let gx=25.5-(5+(it.px-68)/1020*15.5),gy=8.7;if(!stand(gx,gy)){gy=9.2;}px=gx;py=gy;pa=-Math.PI/2;pitch=-.8;eyeT=.85;recenter=false;};};
    zm.appendChild(b);}
  }
  z.classList.add('on');}
 """
-rep("function look(sx,sy){", ZKJS.replace('__ZK__', json.dumps(ZKDATA, ensure_ascii=False, separators=(',', ':'))).replace('__ZKC__', json.dumps(ZKC, ensure_ascii=False, separators=(',', ':'))) + "\nfunction look(sx,sy){")
+rep("function look(sx,sy){", ZKJS.replace('__ZK__', json.dumps(ZKDATA, ensure_ascii=False, separators=(',', ':'))).replace('__ZKC__', json.dumps(ZKC, ensure_ascii=False, separators=(',', ':'))).replace('__TR__', json.dumps(TRACE, ensure_ascii=False, separators=(',', ':'))) + "\nfunction look(sx,sy){")
 rep("center=castCenter();if(!center||!center.src||center.perp>4)return;", "center=castCenter();if(!center||!center.src||center.perp>4)return;if(center.src==='図鑑.svg'){openZukan();return;}")
 # 図鑑.svg は、ページに埋め込む(サーバー ghost/server.mjs は .svg を配らないため、別ファイルとして読めない)
 import base64 as _b64

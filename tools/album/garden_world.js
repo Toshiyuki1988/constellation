@@ -137,7 +137,7 @@ function gardenShow(o){const lb=el('lb'),it=o.k&&ZK.items.find(i=>i.k===o.k),rc=
  let body=o.t?GTX[o.t]:(o.water?'水が、空を映している。深さは分からない。足を入れる前に、立ち止まる。':o.wall);
  if(!o.t&&!o.water&&!o.wall)body=GSOIL.has(o.k)?'土、あるいは泥。作品の素材が来た土地の姿を、畑の土として置いた。':GRICE.has(o.k)?'米やもちのかたち。畑の一隅で、土に混じって白く見える。':'図録のこの位置にあった作品を、畑の一区画として置いた。白い四角は、台のウレタンの白さに合わせている。';
  const esc=s=>s.replace(/[&<]/g,c=>c==='&'?'&amp;':'&lt;');
- lb.classList.add('txt');lb.querySelector('.tx').innerHTML='<small>庭(創作)'+(it?' — 図録 '+esc(it.k):'')+'</small>'+(it?esc(it.t)+'\n\n':'')+esc(body)+GFOOT+(it?'\n\n<button class="zbtn" style="background:#c9a227;border:0;border-radius:4px;padding:6px 12px;cursor:pointer">図鑑で見る</button>':'');
+ lb.classList.add('txt');lb.querySelector('.tx').innerHTML='<small>庭(創作)'+(it?' — 図録 '+esc(it.k):'')+'</small>'+(it?esc(it.t)+'\n\n':'')+esc(body)+GFOOT+(it?'\n\n'+trHtml([it.k]):'')+(it?'\n\n<button class="zbtn" style="background:#c9a227;border:0;border-radius:4px;padding:6px 12px;cursor:pointer">図鑑で見る</button>':'');
  lb.querySelector('p').textContent='クリックで閉じる';lb.classList.add('on');
  const b=lb.querySelector('.zbtn');if(b)b.addEventListener('click',e=>{e.stopPropagation();lb.classList.remove('on');openZukan();setTimeout(()=>{const bt=[...document.querySelectorAll('#zk .zm button')].find(x=>x.title.startsWith(o.k+' '));if(bt)bt.click();},0);});}
 function gardenPick(sx,sy){const m=MAZE.vpm;if(!m)return null;const W=innerWidth,H=innerHeight,wl=castCenter();let best=null,bd=1e9;
