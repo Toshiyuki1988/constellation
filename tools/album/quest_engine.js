@@ -25,10 +25,10 @@ if(CFG.collect){
  // 作品小窓を閉じた時、その作品に結びついた異変を始める(結びつきは、異変の写真の1枚目。写真のないものは CFG.collect.trigger で指定)
  const base=f=>decodeURIComponent(f||'').split('/').pop();
  let trigM=null;const trig=()=>{if(trigM)return trigM;const evs=(window.ANOM_SEED||{}).events;if(!evs)return {};trigM={};for(const id of ids){const ev=evs.find(x=>x.id===id);const f=(C.trigger&&C.trigger[id])||(ev&&ev.photos&&ev.photos[0]&&base(ev.photos[0]));if(f)(trigM[f]=trigM[f]||[]).push(id);}return trigM;}; // 異変の素.js は、ページの後ろで読まれるので、使う時に作る
- const lbx=$('lb');let openF=null;
+ const lbx=$('lb');let openF=null,openT=0;const READ_MS=5000; // 小窓を、この時間以上開いていた(読んで見た)時だけ、異変が始まる
  new MutationObserver(()=>{const on=lbx.classList.contains('on');
-  if(on&&!openF){const im=lbx.querySelector('img'),m=(decodeURIComponent(im&&im.src||'').match(/(IMG_[^/]*?\.jpe?g)/i)||[])[1];openF=m||'?';}
-  else if(!on&&openF){const f=openF;openF=null;lastClose=performance.now();setTimeout(()=>{for(const id of (trig()[f]||[]))if(!found.has(id)&&window.ANOM_TRIGGER&&window.ANOM_TRIGGER(id))break;},400);}}).observe(lbx,{attributes:true,attributeFilter:['class']});
+  if(on&&!openF){const im=lbx.querySelector('img'),m=(decodeURIComponent(im&&im.src||'').match(/(IMG_[^/]*?\.jpe?g)/i)||[])[1];openF=m||'?';openT=performance.now();}
+  else if(!on&&openF){const f=openF,read=performance.now()-openT>=READ_MS;openF=null;lastClose=performance.now();if(read)setTimeout(()=>{for(const id of (trig()[f]||[]))if(!found.has(id)&&window.ANOM_TRIGGER&&window.ANOM_TRIGGER(id))break;},400);}}).observe(lbx,{attributes:true,attributeFilter:['class']});
  window.ANOM_ON_START=()=>{waitT=performance.now();};
  window.ANOM_ON_FOUND=a=>{const id=a&&a.ev&&a.ev.id;if(!ids.includes(id)||found.has(id))return;found.add(id);waitT=performance.now();noneN=0;ui();
   if(found.size===ids.length){fin=true;ui();setTimeout(()=>whisper(C.final,8000),6500);}};
