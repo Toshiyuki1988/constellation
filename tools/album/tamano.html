@@ -32,9 +32,19 @@ const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShade
 const link=(v,f)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'#version 300 es\n'+v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;\n'+f));gl.linkProgram(p);return p;};
 const pr=link('in vec3 p;in vec2 t;uniform mat4 m;out vec2 u;out vec3 w;void main(){u=t;w=p;gl_Position=m*vec4(p,1.);}',
  'in vec2 u;in vec3 w;uniform sampler2D s;uniform vec3 e;uniform float lit,fd;uniform vec2 uo;out vec4 o;void main(){vec4 c=texture(s,u+uo);if(c.a<.4)discard;float side=smoothstep(2.,13.,w.x);vec3 fc=mix(vec3(.55,.40,.30),vec3(.05,.07,.16),side);o=vec4(mix(c.rgb*lit,fc,clamp((distance(e,w)-2.)/fd,0.,.8)),1.);}');
-// 空: 西(-x)は昼の残り、東(+x)は夜。秋分
+// 空: 西(-x)は昼の残り、東(+x)は夜。秋分。雲はゆっくり流れる(窓ガラスにも同じ空が映る)
+const SKY=`float h(vec3 v){return fract(sin(dot(v,vec3(12.9,78.2,37.7)))*43758.5);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=h(vec3(i,0.)),b=h(vec3(i+vec2(1,0),0.)),c=h(vec3(i+vec2(0,1),0.)),d=h(vec3(i+1.,0.));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+vec3 skyc(vec3 d,float t){float up=clamp(d.y*1.6,0.,1.),side=smoothstep(-.5,.5,d.x);vec3 day=mix(vec3(.96,.70,.45),vec3(.38,.52,.72),up),night=mix(vec3(.12,.16,.33),vec3(.02,.03,.09),up);vec3 c=mix(day,night,side);
+ if(h(floor(d*140.))>.996)c+=vec3(.7)*side*up;
+ vec2 p=d.xz/(max(d.y,0.)+.22)*1.6+vec2(t*.025,t*.008);float n=vn(p)*.55+vn(p*2.3)*.28+vn(p*5.1)*.17;
+ float k=smoothstep(.50,.78,n)*smoothstep(-.02,.12,d.y);return mix(c,mix(vec3(1.,.78,.62),vec3(.25,.29,.45),side),k*.85);}
+`;
 const sky=link('in vec2 p;out vec2 q;void main(){q=p;gl_Position=vec4(p,0.,1.);}',
- 'in vec2 q;uniform vec3 r,u,b;uniform float tf,asp;out vec4 o;float h(vec3 v){return fract(sin(dot(v,vec3(12.9,78.2,37.7)))*43758.5);}void main(){vec3 d=normalize(r*q.x*tf*asp+u*q.y*tf-b);float up=clamp(d.y*1.6,0.,1.);float side=smoothstep(-.5,.5,d.x);vec3 day=mix(vec3(.96,.70,.45),vec3(.38,.52,.72),up),night=mix(vec3(.12,.16,.33),vec3(.02,.03,.09),up);vec3 c=mix(day,night,side);vec3 cell=floor(d*140.);if(h(cell)>.996)c+=vec3(.7)*side*up;o=vec4(c,1.);}');
+ 'in vec2 q;uniform vec3 r,u,b;uniform float tf,asp,t;out vec4 o;'+SKY+'void main(){o=vec4(skyc(normalize(r*q.x*tf*asp+u*q.y*tf-b),t),1.);}');
+// 窓ガラス: 斜めから見るほど空がよく映る。うっすら反射の筋
+const glass=link('in vec3 p;uniform mat4 m;out vec3 w;void main(){w=p;gl_Position=m*vec4(p,1.);}',
+ 'in vec3 w;uniform vec3 e;uniform float t;out vec4 o;'+SKY+'void main(){vec3 V=normalize(w-e),R=reflect(V,vec3(-1.,0.,0.));R.y=abs(R.y)+.12;float fr=pow(1.-abs(V.x),3.);float st=smoothstep(.86,.98,sin((w.z*.9+w.y*.7)*9.))*.09+smoothstep(.95,1.,sin((w.z*.9+w.y*.7)*23.+1.))*.07;o=vec4(mix(skyc(normalize(R),t),vec3(1.),st*2.5),.13+.55*fr+st);}');
 const loc={m:'m',e:'e',lit:'lit',fd:'fd',uo:'uo'};for(const k in loc)loc[k]=gl.getUniformLocation(pr,loc[k]);
 const ap=gl.getAttribLocation(pr,'p'),at=gl.getAttribLocation(pr,'t');
 const skyBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
@@ -91,6 +101,7 @@ for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const c=cell(i,j);if(c==='#')continue
   const faces={n:[[i,0,j],[i+1,0,j],open(i,j-1),i,j-1],s:[[i+1,0,j+1],[i,0,j+1],open(i,j+1),i,j+1],w:[[i,0,j+1],[i,0,j],open(i-1,j),i-1,j],e:[[i+1,0,j],[i+1,0,j+1],open(i+1,j),i+1,j]};
   for(const d in faces){const[A,B,op,ni,nj]=faces[d];if(op)continue;
     if(d==='w'&&BAKE.includes(ni+','+nj))continue;
+    if(d==='e'&&i===12&&j===20)continue;
     let h=1,tex=c==='a'?T.wallA:T.wallB,lit=d==='n'?1:d==='s'?.92:.86;
     if(c==='r'){if(d==='s'){h=1.6;tex=T.plaster;}else{h=.8;tex=T.block;}}
     else if(c==='y'){h=.82;tex=(j+i)%5<2?T.hedge:T.block;}
@@ -116,8 +127,16 @@ for(const it of D.items){let w=.82,h=w/it.ar;if(h>.6){h=.6;w=h*it.ar;}if(it.ledg
   const k=DIR[it.cell[2]];board(t.x+Math.sin(k.ry)*.002,.52-h/2-.05,t.z+Math.cos(k.ry)*.002,.14,.055,k.ry,label([it.title.startsWith('(')?'（札 未読）':it.title],'#fbfaf5','#333',256,100,28));
   if(it.ledge)box(t.x,.52-h/2-.022,t.z+.05,w+.18,.022,.1,T.brown);
   if(it.key==='hige'){higeThing=t;t.full=it.img;}}
-// 庭の窓(庭の部屋の東の壁)
-onWall([12,20,'e'],.55,.86,.6,paint(512,360,(g,w,h)=>{g.fillStyle='#bcd8e4';g.fillRect(0,0,w,h);for(let i=0;i<900;i++){g.fillStyle=['#2f5a2c','#5d8a3c','#8fae54','#1d3a1e'][i%4];g.beginPath();g.arc(rnd()*w,h*.45+rnd()*h*.6,5+rnd()*16,0,7);g.fill();}g.strokeStyle='#5a3a22';g.lineWidth=18;g.strokeRect(0,0,w,h);g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.stroke();}),{title:'庭の窓',text:'庭に面した明るい部屋(公式サイトの紹介より)。外の庭の様子は創作です。'},1.12);
+// 庭の窓(庭の部屋の東の壁)。壁をくり抜き、向こうに庭と空
+const WIN={x:13,za:20.08,zb:20.92,lo:.24,hi:.86};
+{const{x,za,zb,lo,hi}=WIN;
+ const pane=(z0,z1,y0,y1)=>quad([x,y1,z0],[x,y1,z1],[x,y0,z1],[x,y0,z0],T.wallA,.86,z1-z0,y1-y0);
+ pane(20,21,0,lo);pane(20,21,hi,1);pane(20,za,lo,hi);pane(zb,21,lo,hi);
+ box(x-.01,lo-.03,20.5,.09,.03,zb-za+.08,T.brown);box(x,hi,20.5,.05,.03,zb-za+.08,T.brown);
+ for(const z of[za,zb])box(x,lo,z,.05,hi-lo,.03,T.brown);box(x,lo,20.5,.03,hi-lo,.018,T.brown);
+ const c=[[x,hi,za],[x,hi,zb],[x,lo,zb],[x,lo,za]];WIN.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,WIN.buf);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,1,2,0,2,3].flatMap(i=>c[i])),gl.STATIC_DRAW);
+ thing({q:{c},x,y:.55,z:20.5,ry:-Math.PI/2,title:'庭の窓',text:'庭に面した明るい部屋(公式サイトの紹介より)。窓の向こうの庭と空は創作です。'});}
 const R_=D.reads;
 onWall([7,21,'w'],.55,.62,.42,label(['秋分','クサカベギャラリー'],'#f4efe2','#2a2118'),R_.gallery);
 onWall([7,19,'w'],.55,.62,.42,label(['帰らない帰り道','覚え書き(Claude の読み)'],'#f4efe2','#2a2118'),{title:'覚え書き',text:D.essay});
@@ -170,6 +189,12 @@ box(3,.18,1.35,1.1,.04,.22,T.brown);
 // 木
 const tree=paint(256,320,(g,w,h)=>{g.fillStyle='#4a3420';g.fillRect(116,170,24,150);for(let i=0;i<420;i++){const a=rnd()*7,r=Math.sqrt(rnd());g.fillStyle=['#2c4f26','#45702f','#6c8f3a','#20391c'][i%4];g.beginPath();g.arc(128+Math.cos(a)*r*105,110+Math.sin(a)*r*92,10+rnd()*13,0,7);g.fill();}});
 for(const[x,z]of[[1.5,4.6],[1.5,7.2],[5.3,1.4],[8.8,1.4],[13.3,3.6],[13.4,6.8],[12.6,7.4],[4.8,7.3],[9.2,7.4],[1.5,1.4],[13.4,1.3]]){board(x,.75,z,1.1,1.45,0,tree);board(x,.75,z,1.1,1.45,Math.PI/2,tree,.8);solid(x,z,.16,.16);}
+// 窓の外の庭
+flat(14.2,-.002,20.5,2.4,5,speck('#4d6334',['#2f4420','#7d9148','#6a5a3a'],2200,2.6),1,2,3);
+board(15.3,.19,20.5,5,.38,-Math.PI/2,T.hedge,.9);
+for(const[x,z,w,h]of[[13.45,20.2,.2,.09],[13.75,20.55,.17,.07],[14.1,20.3,.22,.08]])box(x,0,z,w,h,w*.8,T.gray,.95);
+box(13.8,0,20.92,.07,.22,.07,T.gray);box(13.8,.22,20.92,.18,.1,.18,T.gray);box(13.8,.32,20.92,.25,.04,.25,T.gray);
+for(const a of[0,Math.PI/2])board(14.3,.42,19.95,.66,.84,a,tree,a?.85:1.05);
 // 眠る人(はじめは、いない)
 const SL={x:6.4,z:5.7};let sleeper=null;
 if(D.sleeper){const w=1.35,d=w/D.sleeper.ar;sleeper=flat(SL.x,.008,SL.z,w,d,texture(D.sleeper.img),1.05);sleeper.on=false;}
@@ -271,13 +296,17 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   camera();gl.viewport(0,0,W,H);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   for(let i=0;i<4;i++)gl.disableVertexAttribArray(i);
   gl.disable(gl.DEPTH_TEST);gl.useProgram(sky);const U=n=>gl.getUniformLocation(sky,n);
-  gl.uniform3fv(U('r'),basis.r);gl.uniform3fv(U('u'),basis.u);gl.uniform3fv(U('b'),basis.b);gl.uniform1f(U('tf'),TF);gl.uniform1f(U('asp'),basis.asp);
+  gl.uniform3fv(U('r'),basis.r);gl.uniform3fv(U('u'),basis.u);gl.uniform3fv(U('b'),basis.b);gl.uniform1f(U('t'),now*.001);gl.uniform1f(U('tf'),TF);gl.uniform1f(U('asp'),basis.asp);
   const sp_=gl.getAttribLocation(sky,'p');gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);gl.enableVertexAttribArray(sp_);gl.vertexAttribPointer(sp_,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.disableVertexAttribArray(sp_);
   gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);gl.enableVertexAttribArray(ap);gl.enableVertexAttribArray(at);gl.activeTexture(gl.TEXTURE0);
   gl.uniformMatrix4fv(loc.m,false,VP);gl.uniform3fv(loc.e,eye);
   const inRoom=indoor(cell(P.x|0,P.z|0));gl.uniform1f(loc.fd,inRoom?60:16);
   for(const q of quads){if(!q.on)continue;gl.uniform1f(loc.lit,q.lit);gl.uniform2f(loc.uo,q.flow?(now*.00004)%1:0,q.flow?Math.sin(now*.0005)*.03:0);
     gl.bindBuffer(gl.ARRAY_BUFFER,q.buf);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(at,2,gl.FLOAT,false,20,12);gl.bindTexture(gl.TEXTURE_2D,q.tex);gl.drawArrays(gl.TRIANGLES,0,6);}
+  // 窓ガラスは、不透明な物を描いた後に重ねる(奥行きは書かない)
+  gl.useProgram(glass);gl.uniformMatrix4fv(gl.getUniformLocation(glass,'m'),false,VP);gl.uniform3fv(gl.getUniformLocation(glass,'e'),eye);gl.uniform1f(gl.getUniformLocation(glass,'t'),now*.001);
+  const gp=gl.getAttribLocation(glass,'p');gl.bindBuffer(gl.ARRAY_BUFFER,WIN.buf);gl.enableVertexAttribArray(gp);gl.vertexAttribPointer(gp,3,gl.FLOAT,false,0,0);
+  if(P.x<WIN.x){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,6);gl.depthMask(true);gl.disable(gl.BLEND);}
   near=null;let nd=1.35;for(const it of things){const[f,d]=facing(it.x,it.z);if(d<nd&&f>.8&&visible(it)){near=it;nd=d;}}
   const c=cell(P.x|0,P.z|0),where={a:'画廊 庭に面した部屋',b:'画廊 白い部屋',r:'静かな住宅街',y:'やすらぎの道',p:'二条公園'}[c]||'';
   const t=where+(near?'\n'+near.title+'(Enter か押すと開く)':'');if(t!==hudT){hud.textContent=t;hudT=t;}
