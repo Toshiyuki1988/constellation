@@ -7,22 +7,40 @@
 <title>灼熱の太陽の下で</title>
 <script>if(!(location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname))){document.documentElement.innerHTML='';throw new Error('private');}</script>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#eee;font:14px/1.7 'Yu Mincho',serif}
-canvas#c{width:100%;height:100%;display:block;touch-action:none}
-#mini{position:fixed;right:10px;top:10px;background:#000a;border:1px solid #666;cursor:pointer}
-#hud{position:fixed;left:10px;top:10px;background:#000a;padding:4px 10px;pointer-events:none;max-width:60%;white-space:pre}
-#pad{position:fixed;left:10px;bottom:10px;display:flex;gap:6px}
-#pad button{width:46px;height:46px;font-size:18px;background:#000a;color:#eee;border:1px solid #666}
-#lb{position:fixed;inset:0;background:#000e;display:none;overflow:auto;text-align:center;padding:20px;box-sizing:border-box;z-index:40}
-#lb img{max-width:94%;max-height:72vh}
-#lb h2{font-weight:normal;font-size:18px;margin:10px 0 0}
-#lb p{max-width:640px;margin:10px auto;text-align:left;white-space:pre-wrap}
-#lb .s{color:#aaa;text-align:center;margin:0}
+html,body{margin:0;height:100%;background:#0b0907;color:#eee;font-family:'Yu Gothic','Hiragino Sans',sans-serif;overflow:hidden;touch-action:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;background:#000;touch-action:none}
+.hud{position:fixed;pointer-events:none;text-shadow:0 1px 3px #000}
+#top{left:14px;top:10px;font-size:13px;letter-spacing:.05em;pointer-events:auto;max-width:calc(100vw - 240px)}
+#top a{color:#f0d9a8;text-decoration:none;margin-right:12px}
+#top b{font-weight:600}
+#snd{pointer-events:auto;margin-left:10px;background:#0006;color:#f0d9a8;border:1px solid #fff4;border-radius:12px;padding:1px 9px;font-size:12px;cursor:pointer}
+#card{left:50%;top:14%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity 1s;width:max-content;max-width:92vw;background:#0007;padding:10px 20px;border-radius:6px}
+#card.on{opacity:1}
+#card h1{margin:0 0 6px;font-size:clamp(15px,2.1vw,22px);font-weight:600;letter-spacing:.08em}
+#card p{margin:0;font-size:13px;color:#eadcc0}
+#cap{left:50%;bottom:16px;transform:translateX(-50%);width:max-content;font-size:12px;color:#d8ccb0;max-width:calc(100vw - 480px);min-width:180px;text-align:center;line-height:1.6;white-space:pre-line}
+#mini{right:12px;top:40px;background:#0009;border:1px solid #fff4;pointer-events:auto;cursor:pointer}
+#pad{right:14px;bottom:14px;display:flex;gap:8px;pointer-events:auto}
+#pad button{width:46px;height:46px;border-radius:50%;border:1px solid #fff5;background:#0007;color:#fff;font-size:18px}
+#cross{left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff6}
+#lb{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:40}
+#lb.on{display:flex}
+#lb .in{display:flex;gap:18px;align-items:flex-start;max-width:96vw;max-height:86vh}
+#lb img{max-width:56vw;max-height:84vh;object-fit:contain}
+#lb .tx{width:min(420px,40vw);max-height:84vh;overflow:auto;font-size:14px;line-height:1.8;color:#eee;white-space:pre-wrap;background:#0008;padding:14px 18px;border-radius:6px;user-select:text}
+#lb h2{margin:0 0 6px;font-size:17px;font-weight:600}
+#lb .tx p{margin:10px 0 0}
+#lb .s{color:#aaa;font-size:12px}
+#lb>p{margin:0;font-size:12px;color:#aaa}
 #say{position:fixed;left:30px;bottom:90px;max-width:300px;background:#fffffff5;color:#222;font:14px/1.55 system-ui,sans-serif;padding:9px 14px;border-radius:14px;box-shadow:0 2px 14px #0007;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
 </style></head><body>
-<canvas id="c"></canvas><div id="hud"></div><canvas id="mini" width="150" height="240"></canvas>
-<div id="pad"><button data-k="a">⟲</button><button data-k="w">▲</button><button data-k="s">▼</button><button data-k="d">⟳</button><button data-k="r">⤒</button><button data-k="f">⤓</button><button data-k="v">⊙</button><button data-k="m">♪</button></div>
-<a href="../%E5%9C%B0%E5%9B%B3.html" style="position:fixed;right:10px;bottom:10px;background:#000a;color:#eee;padding:6px 12px;border:1px solid #666;text-decoration:none">地図へ</a>
+<canvas id="c"></canvas>
+<div class="hud" id="top"><a href="../%E5%9C%B0%E5%9B%B3.html">← 地図</a><b>福島あつし「灼熱の太陽の下で」(ygion)</b> 　<span style="opacity:.7">移動 WASD/矢印 ・ 視点 ←→/ドラッグ ・ 見上げ/見下げ R/F・縦ドラッグ ・ 水平に戻す V/Home/⊙ ・ 見る Enter/タップ</span><button id="snd">♪ 曲と足音: 最初の操作で始まります</button></div>
+<div class="hud on" id="card"><h1>灼熱の太陽の下で</h1><p>間取り・畑・脚立・作品の題は創作です</p></div>
+<div class="hud" id="cross"></div>
+<div class="hud" id="cap"></div>
+<canvas class="hud" id="mini" width="150" height="240"></canvas>
+<div class="hud" id="pad"><button data-k="pu">⤒</button><button data-k="pd">⤓</button><button data-k="rc" title="視点を水平に戻す">⊙</button><button data-k="tl">⟲</button><button data-k="tf">▲</button><button data-k="tr">⟳</button><button data-k="tb">▼</button></div>
 <div id="lb"></div><div id="say"></div>
 <script>
 __DATA__
@@ -31,10 +49,14 @@ const cv=document.getElementById('c'),gl=cv.getContext('webgl2',{antialias:true}
 const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;};
 const link=(v,f)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'#version 300 es\n'+v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;\n'+f));gl.linkProgram(p);return p;};
 const pr=link('in vec3 p;in vec2 t;uniform mat4 m;out vec2 u;out vec3 w;void main(){u=t;w=p;gl_Position=m*vec4(p,1.);}',
- 'in vec2 u;in vec3 w;uniform sampler2D s;uniform vec3 e;uniform float lit,fd;uniform vec2 uo;uniform vec3 tint,fogc;out vec4 o;void main(){vec4 c=texture(s,u+uo);if(c.a<.4)discard;o=vec4(mix(c.rgb*lit*tint,fogc,clamp((distance(e,w)-2.)/fd,0.,.8)),1.);}');
-// 空: 太陽は、歩いた分だけ昇る
+ 'in vec2 u;in vec3 w;uniform sampler2D s;uniform vec3 e;uniform float lit,fd;uniform vec2 uo;uniform vec3 tint,fogc;uniform float heat,tm;out vec4 o;void main(){vec2 uv=u+uo;uv.x+=heat*sin(w.y*55.+w.z*17.+w.x*9.+tm*5.)*.005*smoothstep(1.6,5.,distance(e,w));vec4 c=texture(s,uv);if(c.a<.4)discard;o=vec4(mix(c.rgb*lit*tint,fogc,clamp((distance(e,w)-2.)/fd,0.,.8)),1.);}');
+// 空: 夏の真昼。太陽は動かない
 const sky=link('in vec2 p;out vec2 q;void main(){q=p;gl_Position=vec4(p,0.,1.);}',
- 'in vec2 q;uniform vec3 r,u,b,sun,low,high;uniform float tf,asp;out vec4 o;void main(){vec3 d=normalize(r*q.x*tf*asp+u*q.y*tf-b);float up=clamp(d.y*1.5,0.,1.);vec3 c=mix(low,high,up);float a=dot(d,sun);c+=vec3(1.,.92,.65)*(smoothstep(.9985,.9992,a)+pow(max(a,0.),60.)*.45);o=vec4(c,1.);}');
+ 'in vec2 q;uniform vec3 r,u,b,sun,low,high;uniform float tf,asp;out vec4 o;void main(){vec3 d=normalize(r*q.x*tf*asp+u*q.y*tf-b);float up=clamp(d.y*1.7,0.,1.);vec3 c=mix(low,high,up);float a=max(dot(d,sun),0.);c+=vec3(1.,.95,.75)*(smoothstep(.9975,.9986,a)*1.5+pow(a,220.)*.8+pow(a,24.)*.35);o=vec4(c,1.);}');
+// まぶしさ: 景色の上から光を足す(太陽を向くほど白く飛ぶ)
+const glare=link('in vec2 p;out vec2 q;void main(){q=p;gl_Position=vec4(p,0.,1.);}',
+ 'in vec2 q;uniform vec3 r,u,b,sun;uniform float tf,asp,tm,k;out vec4 o;void main(){vec3 d=normalize(r*q.x*tf*asp+u*q.y*tf-b);float a=max(dot(d,sun),0.);vec3 sx=normalize(cross(sun,vec3(0.,1.,0.))),sy=cross(sx,sun);float an=atan(dot(d,sy),dot(d,sx));float ray=pow(abs(sin(an*7.+tm*.12)),30.)*.5+pow(abs(sin(an*11.-tm*.09+2.)),50.)*.35;vec3 c=vec3(1.,.93,.70)*(pow(a,6.)*.16+pow(a,40.)*.34+ray*pow(a,12.)*.45)+vec3(.045,.032,.008);o=vec4(c*k*(1.+.04*sin(tm*2.3)),1.);}');
+const SUN=(()=>{const el=.50,az=.22;return[Math.cos(el)*Math.sin(az),Math.sin(el),-Math.cos(el)*Math.cos(az)];})();
 const loc={m:'m',e:'e',lit:'lit',fd:'fd',uo:'uo'};for(const k in loc)loc[k]=gl.getUniformLocation(pr,loc[k]);
 const ap=gl.getAttribLocation(pr,'p'),at=gl.getAttribLocation(pr,'t');
 const skyBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
@@ -108,10 +130,15 @@ sign(8.4,9.6,0,['畑の札'],D.reads.field,.32);
  for(let k=1;k<=4;k++)box(x,k*.15,z+.18-k*.03,.3,.02,.06,T.metal);box(x,.72,z,.34,.025,.3,T.metal);solid(x,z,.34,.42);
  const q=board(x-.17,.42,z,.34,.16,-Math.PI/2,label(['脚立','のぼる'],'#efe6d2','#2a1c10',512,240,70));
  thing({q,x:x-.17,y:.42,z,ry:-Math.PI/2,title:'脚立(のぼる/おりる)',ladder:true,all:true});}
+// 真昼の影は短くて濃い
+const shade=c=>paint(128,128,g=>{g.fillStyle=c;g.beginPath();for(let i=0;i<=24;i++){const a=i/24*7,r=i%2?58:44;g[i?'lineTo':'moveTo'](64+Math.cos(a)*r,64+Math.sin(a)*r);}g.fill();});
+const shSoil=shade('#1d1009'),shRoof=shade('#403a33');
+const cast=(x,z,w,d,tex)=>{flat(x,.004,z,w,d,tex,1).sun=true;};
+cast(9.45,20.66,.44,.34,shRoof);cast(8.35,22.2,.4,.16,shRoof);cast(8.4,9.72,.4,.16,shSoil);
 // 畑の作物
 const plant=(kind)=>paint(256,256,(g)=>{g.strokeStyle='#3f6a27';g.lineWidth=7;g.beginPath();g.moveTo(128,256);g.lineTo(128,40);g.stroke();for(let i=0;i<150;i++){g.fillStyle=['#38692a','#5b8c33','#7ea83f','#2b4d1d'][i%4];const x=128+(rnd()-.5)*(kind?150:110),y=40+rnd()*190;g.beginPath();g.ellipse(x,y,10+rnd()*16,6+rnd()*9,rnd()*3,0,7);g.fill();}});
 const green=[plant(0),plant(1)];
-for(const[x,z]of[[4.4,4.4],[5.1,4.4],[9.9,4.4],[10.6,4.5],[4.5,9.9],[5.2,10.4],[10.4,10.4],[9.7,9.9],[4.4,6],[10.6,6.2],[4.5,8.4],[10.5,8.5]]){for(const a of[0,Math.PI/2]){const q=board(x,.28,z,.5,.56,a,green[(x*3|0)%2],a?.8:1);q.sun=true;}solid(x,z,.16,.16);}
+for(const[x,z]of[[4.4,4.4],[5.1,4.4],[9.9,4.4],[10.6,4.5],[4.5,9.9],[5.2,10.4],[10.4,10.4],[9.7,9.9],[4.4,6],[10.6,6.2],[4.5,8.4],[10.5,8.5]]){for(const a of[0,Math.PI/2]){const q=board(x,.28,z,.5,.56,a,green[(x*3|0)%2],a?.8:1);q.sun=true;}cast(x,z+.14,.46,.3,shSoil);solid(x,z,.16,.16);}
 // 一畝(トマト)。段階ごとの絵
 const stageTex=[0,1,2,3,4].map(n=>paint(256,256,g=>{
   const leaf=(cnt,col)=>{for(let i=0;i<cnt;i++){g.fillStyle=col[i%col.length];g.beginPath();g.ellipse(128+(rnd()-.5)*150,50+rnd()*180,9+rnd()*13,5+rnd()*8,rnd()*3,0,7);g.fill();}};
@@ -126,20 +153,35 @@ const stageTex=[0,1,2,3,4].map(n=>paint(256,256,g=>{
 }));
 const ROW={x:7.5,z:5.6},rowQ=[];
 for(const dx of[-1.2,-.6,0,.6,1.2])for(const a of[0,Math.PI/2]){const q=board(7.5+dx,.3,5.6,.56,.6,a,stageTex[0],a?.82:1);q.sun=true;rowQ.push(q);}
-for(const dx of[-1.2,-.6,0,.6,1.2])solid(7.5+dx,5.6,.2,.2);
+for(const dx of[-1.2,-.6,0,.6,1.2]){cast(7.5+dx,5.82,.5,.3,shSoil);solid(7.5+dx,5.6,.2,.2);}
 box(7.5,0,5.6,2.9,.04,.3,T.brown);
 // ---- 動き ----
-let P={x:7.5,z:22.6,yaw:0,pitch:-.12},level=false,near=null,EH=.5,up=false,gone=0;
+let P={x:7.5,z:22.6,yaw:0,pitch:-.12},level=false,near=null,EH=.5,up=false;
 const hash=location.hash.slice(1).split(',');if(hash.length>2)P={x:+hash[0],z:+hash[1],yaw:+hash[2],pitch:+(hash[3]||0)};
-const hud=document.getElementById('hud'),lb=document.getElementById('lb'),sayEl=document.getElementById('say');
+const hud=document.getElementById('cap'),lb=document.getElementById('lb'),sayEl=document.getElementById('say');
 let sayT=0;function say(t,ms){if(window.GHOST_SAY){window.GHOST_SAY(t,ms);return;}sayEl.textContent=t;sayEl.style.opacity=1;clearTimeout(sayT);sayT=setTimeout(()=>sayEl.style.opacity=0,ms||9000);}
 const R=.17;
 let ac=null,noise=null,mute=false,walked=.3;
-function wake(){if(!ac){ac=new AudioContext();noise=ac.createBuffer(1,ac.sampleRate*.25,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}if(ac.state==='suspended')ac.resume();}
+// 曲: 笛の旋律、爪弾き、低音。[音の高さ(MIDI), 拍]
+const TUNE=[['G',[74,2],[71,1]],['Em',[76,1.5],[74,.5],[71,1]],['C',[72,1],[76,1],[79,1]],['D',[78,2],[74,1]],['G',[79,1.5],[76,.5],[74,1]],['Em',[71,2],[67,1]],['C',[69,1],[72,1],[71,1]],['D',[69,3]],
+ ['C',[76,2],[79,1]],['G',[74,3]],['C',[72,1],[74,1],[76,1]],['G',[71,2],[74,1]],['Em',[76,1],[79,1],[81,1]],['C',[79,2],[76,1]],['D',[74,1],[69,1],[71,.5],[69,.5]],['G',[67,3]]];
+const CHORD={G:[55,59,62],Em:[52,55,59],C:[48,52,55],D:[50,54,57]},BEAT=.74;
+let bus=null,bar=0,barAt=0;
+const hz=n=>440*Math.pow(2,(n-69)/12);
+function note(type,n,at,dur,peak,attack,vib){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=hz(n);
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(peak,at+attack);if(vib){g.gain.setValueAtTime(peak*.85,at+dur*.75);const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=5.1;lg.gain.setValueAtTime(0,at);lg.gain.linearRampToValueAtTime(hz(n)*.007,at+Math.min(dur,.6));l.connect(lg).connect(o.frequency);l.start(at);l.stop(at+dur+.3);}
+  g.gain.exponentialRampToValueAtTime(.001,at+dur+(vib?.22:0));o.connect(g).connect(bus);o.start(at);o.stop(at+dur+.3);}
+function music(){while(barAt<ac.currentTime+1.6){const[name,...mel]=TUNE[bar%TUNE.length],c=CHORD[name];
+  note('sine',c[0]-12,barAt,BEAT*2.8,.11,.03);
+  [c[0],c[2],c[1]+12,c[2],c[1],c[2]].forEach((n,i)=>note('triangle',n,barAt+i*BEAT/2,BEAT*1.1,i?.035:.055,.006));
+  let t=barAt;for(const[n,b]of mel){note('sine',n,t,b*BEAT*.96,.11,.07,true);note('triangle',n,t,b*BEAT*.9,.012,.09);t+=b*BEAT;}
+  barAt+=BEAT*3;bar++;if(bar%TUNE.length===0)barAt+=BEAT*3;}}
+function startMusic(){bus=ac.createGain();bus.gain.value=mute?0:.8;bus.connect(ac.destination);barAt=ac.currentTime+.3;music();setInterval(music,400);}
+function wake(){if(!ac){ac=new AudioContext();startMusic();noise=ac.createBuffer(1,ac.sampleRate*.25,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}if(ac.state==='suspended')ac.resume();}
 addEventListener('keydown',wake);addEventListener('pointerdown',wake);
 function burst(type,freq,q,gain,dur,at){const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();src.buffer=noise;f.type=type;f.frequency.value=freq;f.Q.value=q;
   g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(gain,at+.01);g.gain.exponentialRampToValueAtTime(.001,at+dur);src.connect(f).connect(g).connect(ac.destination);src.start(at,Math.random()*.05,dur+.02);}
-function step(){gone+=.45;if(!ac||mute)return;const t=ac.currentTime,v=.8+Math.random()*.4,c=cell(P.x|0,P.z|0);
+function step(){if(!ac||mute)return;const t=ac.currentTime,v=.8+Math.random()*.4,c=cell(P.x|0,P.z|0);
   if(indoor(c)){burst('lowpass',260,.9,.2*v,.11,t);burst('bandpass',1700,2,.025*v,.04,t);}
   else if(c==='f'){burst('bandpass',1500+Math.random()*900,.6,.09*v,.16,t);burst('bandpass',3200,1,.035*v,.09,t+.04);}
   else{burst('bandpass',800+Math.random()*300,1,.08*v,.07,t);burst('lowpass',200,.8,.12*v,.1,t);}}
@@ -150,20 +192,26 @@ function move(dx,dz){const n=Math.ceil(Math.hypot(dx,dz)/.05)||1;
     for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(!open(i+a,j+b))push(i+a,i+a+1,j+b,j+b+1);
     for(const q of solids)push(...q);}}
 function show(it){if(it.ladder){up=!up;if(up){P.x=8.6;P.z=20.5;P.yaw=-Math.PI/2+.0;P.pitch=-.75;P.x=8.9;}else P.pitch=-.1;return;}
-  keys.clear();lb.innerHTML='';const add=(tag,tx,cl)=>{const e=document.createElement(tag);e.textContent=tx;if(cl)e.className=cl;lb.append(e);};
-  const src=it.full||it.img;if(src){const im=new Image();im.src=src;lb.append(im);}
+  keys.clear();lb.innerHTML='';const box_=document.createElement('div'),tx_=document.createElement('div'),foot=document.createElement('p');box_.className='in';tx_.className='tx';foot.textContent='押すか Esc で閉じる';
+  const add=(tag,tx,cl)=>{const e=document.createElement(tag);e.textContent=tx;if(cl)e.className=cl;tx_.append(e);};
+  const src=it.full||it.img;if(src){const im=new Image();im.src=src;box_.append(im);}box_.append(tx_);lb.append(box_,foot);
   add('h2',it.title||'');if(it.spec)add('p',it.spec,'s');if(it.text)add('p',it.text);if(it.note){add('p','覚え書き(Claude の見たこと。作家の言葉ではありません)','s');add('p',it.note);}
-  lb.style.display='block';lb.scrollTop=0;}
-function close(){lb.style.display='none';}
+  lb.classList.add('on');}
+function close(){lb.classList.remove('on');}
 lb.addEventListener('click',close);
 const keys=new Set();
 addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
-  if(lb.style.display==='block'){if(k==='Escape'||k==='Enter'){e.preventDefault();close();}return;}
+  if(lb.classList.contains('on')){if(k==='Escape'||k==='Enter'){e.preventDefault();close();}return;}
   if(k==='Enter'){if(near)show(near);return;}if(k==='v'||k==='Home'){level=true;return;}keys.add(k);if(k.startsWith('Arrow'))e.preventDefault();});
 addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
 addEventListener('blur',()=>keys.clear());
-for(const b of document.querySelectorAll('#pad button')){const k=b.dataset.k,key={a:'ArrowLeft',d:'ArrowRight',w:'w',s:'s',r:'r',f:'f'}[k];
-  b.addEventListener('pointerdown',()=>{if(k==='m'){mute=!mute;b.style.opacity=mute?.4:1;}else if(k==='v')level=true;else keys.add(key);});for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>keys.delete(key));}
+const sndB=document.getElementById('snd'),SND='曲と足音';let born=0;
+const sndText=()=>sndB.textContent='♪ '+SND+': '+(mute?'なし':'あり');
+for(const ev of['keydown','pointerdown'])addEventListener(ev,()=>{if(!born){born=performance.now();sndText();}});
+sndB.addEventListener('click',()=>{if(performance.now()-born<600)return;mute=!mute;if(bus)bus.gain.value=mute?0:.8;sndText();sndB.blur();});
+for(const b of document.querySelectorAll('#pad button')){const k=b.dataset.k,key={tl:'ArrowLeft',tr:'ArrowRight',tf:'w',tb:'s',pu:'r',pd:'f'}[k];
+  b.addEventListener('pointerdown',()=>{if(k==='rc')level=true;else keys.add(key);});for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>keys.delete(key));}
+setTimeout(()=>document.getElementById('card').classList.remove('on'),7000);
 
 let VP=new Float32Array(16),eye=[0,.5,0],basis=null;const TF=Math.tan(.55);
 function camera(){const eh=EH;const asp=cv.width/cv.height,f=1/TF,n=.02,far=60;
@@ -210,7 +258,7 @@ window.AGRI={stage:setStage,state:()=>({stage,seen,told,x:P.x,z:P.z})};
 let last=0,hudT='';
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   const dpr=Math.min(2,devicePixelRatio||1),W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
-  if(lb.style.display!=='block'){const has=(...a)=>+a.some(k=>keys.has(k));
+  if(!lb.classList.contains('on')){const has=(...a)=>+a.some(k=>keys.has(k));
     P.yaw+=(has('ArrowRight','e')-has('ArrowLeft','q'))*1.9*dt;
     const tilt=has('r','PageUp')-has('f','PageDown');if(tilt){P.pitch=Math.max(-1.3,Math.min(1.3,P.pitch+tilt*1.2*dt));level=false;}
     if(level){P.pitch*=Math.max(0,1-8*dt);if(Math.abs(P.pitch)<.005){P.pitch=0;level=false;}}
@@ -223,18 +271,21 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   camera();gl.viewport(0,0,W,H);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   for(let i=0;i<4;i++)gl.disableVertexAttribArray(i);
   gl.disable(gl.DEPTH_TEST);gl.useProgram(sky);const U=n=>gl.getUniformLocation(sky,n);
-  const hr=5+Math.min(9,gone*.16),k=(hr-5)/9,el=.06+k*1.15,az=1.5-k*2.3,mixv=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),t1=Math.min(1,k*2.2);
-  const sun=[Math.cos(el)*Math.sin(az),Math.sin(el),-Math.cos(el)*Math.cos(az)],low=mixv([.98,.66,.48],[.78,.88,.95],t1),high=mixv([.30,.36,.62],[.20,.45,.85],t1),tint=mixv([1.0,.82,.72],[1.14,1.1,1.0],t1);
+  const sun=SUN,low=[.80,.90,.96],high=[.08,.40,.86],tint=[1.30,1.20,1.0];
   gl.uniform3fv(U('sun'),sun);gl.uniform3fv(U('low'),low);gl.uniform3fv(U('high'),high);gl.uniform3fv(U('r'),basis.r);gl.uniform3fv(U('u'),basis.u);gl.uniform3fv(U('b'),basis.b);gl.uniform1f(U('tf'),TF);gl.uniform1f(U('asp'),basis.asp);
   const sp_=gl.getAttribLocation(sky,'p');gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);gl.enableVertexAttribArray(sp_);gl.vertexAttribPointer(sp_,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.disableVertexAttribArray(sp_);
   gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);gl.enableVertexAttribArray(ap);gl.enableVertexAttribArray(at);gl.activeTexture(gl.TEXTURE0);
   gl.uniformMatrix4fv(loc.m,false,VP);gl.uniform3fv(loc.e,eye);
   const inRoom=indoor(cell(P.x|0,P.z|0));gl.uniform1f(loc.fd,inRoom?60:22);gl.uniform3fv(gl.getUniformLocation(pr,'fogc'),inRoom?[.1,.08,.06]:low);const tl=gl.getUniformLocation(pr,'tint');
-  for(const q of quads){if(!q.on)continue;gl.uniform3fv(tl,q.sun?tint:[1,1,1]);gl.uniform1f(loc.lit,q.lit);gl.uniform2f(loc.uo,q.flow?(now*.00004)%1:0,q.flow?Math.sin(now*.0005)*.03:0);
+  for(const q of quads){if(!q.on)continue;gl.uniform3fv(tl,q.sun?tint:[1,1,1]);gl.uniform1f(gl.getUniformLocation(pr,'heat'),q.sun?1:0);gl.uniform1f(gl.getUniformLocation(pr,'tm'),now*.001);gl.uniform1f(loc.lit,q.lit);gl.uniform2f(loc.uo,q.flow?(now*.00004)%1:0,q.flow?Math.sin(now*.0005)*.03:0);
     gl.bindBuffer(gl.ARRAY_BUFFER,q.buf);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(at,2,gl.FLOAT,false,20,12);gl.bindTexture(gl.TEXTURE_2D,q.tex);gl.drawArrays(gl.TRIANGLES,0,6);}
+  if(!inRoom){gl.disable(gl.DEPTH_TEST);gl.useProgram(glare);const V=n=>gl.getUniformLocation(glare,n);
+    gl.uniform3fv(V('sun'),SUN);gl.uniform3fv(V('r'),basis.r);gl.uniform3fv(V('u'),basis.u);gl.uniform3fv(V('b'),basis.b);gl.uniform1f(V('tf'),TF);gl.uniform1f(V('asp'),basis.asp);gl.uniform1f(V('tm'),now*.001);gl.uniform1f(V('k'),1);
+    const gp=gl.getAttribLocation(glare,'p');gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);gl.enableVertexAttribArray(gp);gl.vertexAttribPointer(gp,2,gl.FLOAT,false,0,0);
+    gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);}
   near=null;let nd=1.35;for(const it of things){const[f,d]=facing(it.x,it.z);if(d<nd&&f>.8&&visible(it)){near=it;nd=d;}}
   const c=cell(P.x|0,P.z|0),where={g:'回廊',f:'中央の畑',a:'野菜のアーチ',c:'屋上',k:'階段'}[c]||'';
-  const t=where+'　畑の時刻 '+String(hr|0).padStart(2,'0')+':'+String((hr%1*60)|0).padStart(2,'0')+(near?'\n'+near.title+'(Enter か押すと開く)':'');if(t!==hudT){hud.textContent=t;hudT=t;}
+  const t=where+(near?'\n'+near.title+'(Enter か押すと開く)':'');if(t!==hudT){hud.textContent=t;hudT=t;}
   drawMini();requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 })();
