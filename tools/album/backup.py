@@ -87,6 +87,8 @@ def main():
             continue
         to = out / 'Constellation_Album' / rel
         to.parent.mkdir(parents=True, exist_ok=True)
+        if to.exists():  # 隠し属性のファイル(.gitignore)は上書きできないので、控えの側を消してから写す
+            to.unlink()
         shutil.copy2(f, to)
     with open(out / '写真一覧.csv', 'w', encoding='utf-8-sig', newline='') as fh:
         w = csv.writer(fh)
