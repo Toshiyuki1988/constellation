@@ -50,7 +50,7 @@ const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShade
 const link=(v,f)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'#version 300 es\n'+v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;\n'+f));gl.linkProgram(p);return p;};
 const pr=link('in vec3 p;in vec2 t;uniform mat4 m;out vec2 u;out vec3 w;void main(){u=t;w=p;gl_Position=m*vec4(p,1.);}',
  'in vec2 u;in vec3 w;uniform sampler2D s;uniform vec3 e;uniform float lit,fd;uniform vec2 uo;out vec4 o;void main(){vec4 c=texture(s,u+uo);if(c.a<.4)discard;float side=smoothstep(2.,13.,w.x);vec3 fc=mix(vec3(.55,.40,.30),vec3(.05,.07,.16),side);o=vec4(mix(c.rgb*lit,fc,clamp((distance(e,w)-2.)/fd,0.,.8)),1.);}');
-// 空: 西(-x)は昼の残り、東(+x)は夜。秋分。雲はゆっくり流れる(窓ガラスにも同じ空が映る)
+// 空: 西(-x)は昼の残り、東(+x)は夜。秋分。雲は止めてある(窓ガラスにも同じ空が映る)
 const SKY=`float h(vec3 v){return fract(sin(dot(v,vec3(12.9,78.2,37.7)))*43758.5);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=h(vec3(i,0.)),b=h(vec3(i+vec2(1,0),0.)),c=h(vec3(i+vec2(0,1),0.)),d=h(vec3(i+1.,0.));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
 vec3 skyc(vec3 d,float t){float up=clamp(d.y*1.6,0.,1.),side=smoothstep(-.5,.5,d.x);vec3 day=mix(vec3(.96,.70,.45),vec3(.38,.52,.72),up),night=mix(vec3(.12,.16,.33),vec3(.02,.03,.09),up);vec3 c=mix(day,night,side);
@@ -63,6 +63,7 @@ const sky=link('in vec2 p;out vec2 q;void main(){q=p;gl_Position=vec4(p,0.,1.);}
 // 窓ガラス: 斜めから見るほど空がよく映る。うっすら反射の筋
 const glass=link('in vec3 p;uniform mat4 m;out vec3 w;void main(){w=p;gl_Position=m*vec4(p,1.);}',
  'in vec3 w;uniform vec3 e;uniform float t;out vec4 o;'+SKY+'void main(){vec3 V=normalize(w-e),R=reflect(V,vec3(-1.,0.,0.));R.y=abs(R.y)+.12;float fr=pow(1.-abs(V.x),3.);float st=smoothstep(.86,.98,sin((w.z*.9+w.y*.7)*9.))*.09+smoothstep(.95,1.,sin((w.z*.9+w.y*.7)*23.+1.))*.07;o=vec4(mix(skyc(normalize(R),t),vec3(1.),st*2.5),.13+.55*fr+st);}');
+const SKYT=3;  // 空模様を固定する値
 const loc={m:'m',e:'e',lit:'lit',fd:'fd',uo:'uo'};for(const k in loc)loc[k]=gl.getUniformLocation(pr,loc[k]);
 const ap=gl.getAttribLocation(pr,'p'),at=gl.getAttribLocation(pr,'t');
 const skyBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
@@ -320,7 +321,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   camera();gl.viewport(0,0,W,H);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   for(let i=0;i<4;i++)gl.disableVertexAttribArray(i);
   gl.disable(gl.DEPTH_TEST);gl.useProgram(sky);const U=n=>gl.getUniformLocation(sky,n);
-  gl.uniform3fv(U('r'),basis.r);gl.uniform3fv(U('u'),basis.u);gl.uniform3fv(U('b'),basis.b);gl.uniform1f(U('t'),now*.001);gl.uniform1f(U('tf'),TF);gl.uniform1f(U('asp'),basis.asp);
+  gl.uniform3fv(U('r'),basis.r);gl.uniform3fv(U('u'),basis.u);gl.uniform3fv(U('b'),basis.b);gl.uniform1f(U('t'),SKYT);gl.uniform1f(U('tf'),TF);gl.uniform1f(U('asp'),basis.asp);
   const sp_=gl.getAttribLocation(sky,'p');gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);gl.enableVertexAttribArray(sp_);gl.vertexAttribPointer(sp_,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.disableVertexAttribArray(sp_);
   gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);gl.enableVertexAttribArray(ap);gl.enableVertexAttribArray(at);gl.activeTexture(gl.TEXTURE0);
   gl.uniformMatrix4fv(loc.m,false,VP);gl.uniform3fv(loc.e,eye);
@@ -328,7 +329,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   for(const q of quads){if(!q.on)continue;gl.uniform1f(loc.lit,q.lit);gl.uniform2f(loc.uo,q.flow?(now*.00004)%1:0,q.flow?Math.sin(now*.0005)*.03:0);
     gl.bindBuffer(gl.ARRAY_BUFFER,q.buf);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(at,2,gl.FLOAT,false,20,12);gl.bindTexture(gl.TEXTURE_2D,q.tex);gl.drawArrays(gl.TRIANGLES,0,6);}
   // 窓ガラスは、不透明な物を描いた後に重ねる(奥行きは書かない)
-  gl.useProgram(glass);gl.uniformMatrix4fv(gl.getUniformLocation(glass,'m'),false,VP);gl.uniform3fv(gl.getUniformLocation(glass,'e'),eye);gl.uniform1f(gl.getUniformLocation(glass,'t'),now*.001);
+  gl.useProgram(glass);gl.uniformMatrix4fv(gl.getUniformLocation(glass,'m'),false,VP);gl.uniform3fv(gl.getUniformLocation(glass,'e'),eye);gl.uniform1f(gl.getUniformLocation(glass,'t'),SKYT);
   const gp=gl.getAttribLocation(glass,'p');gl.bindBuffer(gl.ARRAY_BUFFER,WIN.buf);gl.enableVertexAttribArray(gp);gl.vertexAttribPointer(gp,3,gl.FLOAT,false,0,0);
   if(P.x<WIN.x){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,6);gl.depthMask(true);gl.disable(gl.BLEND);}
   near=null;let nd=1.35;for(const it of things){const[f,d]=facing(it.x,it.z);if(d<nd&&f>.8&&visible(it)){near=it;nd=d;}}
