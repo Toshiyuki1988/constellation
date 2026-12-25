@@ -105,10 +105,15 @@ prop('h8_phone',15.2,.9,{s:PS,y:PY,pivot:[0,.0775,0],rotZ:()=>Math.PI/2});
 const items=D.items;
 for(const it of items){const im=it.pos;it.zone=im[0];const[,x,y,z,w,ry]=im;const h=w/it.ar;
   const tex=texture(it.img),lit=it.zone==='k1'&&!it.glow?.8:1;it.q=board(x,y,z,w,h,ry,tex,lit);it.x=x;it.y=y;it.z=z;it.ry=ry;}
-// スマホの画面(会場で撮った静止画)
+// スマホの画面(会場で撮った動画から切り出した静止画)
 const ph=.069*PS,phone=D.phone&&board(15.2,.45,.9+.0075*PS,ph*D.phone.ar,ph,0,texture(D.phone.img),1);
 if(D.phone){D.phone.zone='k2';D.phone.q=phone;D.phone.x=15.2;D.phone.z=.9;D.phone.ry=0;}
 const targets=items.concat(D.phone?[D.phone]:[]);
+// 静止画のダイジェスト:決まった秒数ごとに次の 1 枚へ
+const shows=targets.filter(it=>it.slides);
+for(const it of shows)it.frames=it.slides.map(texture);
+const turn=(it,now)=>Math.floor(now/1000/it.sec)%it.slides.length;
+let timer=0;
 
 const portals=[
   {zone:'za',x:3.3,z:4.1,to:['k1',9.0,2.5,0],label:'蔵へ'},
@@ -137,13 +142,14 @@ function move(dx,dz){const n=Math.ceil(Math.hypot(dx,dz)/.03)||1,Z=ZONES[zone];
     for(const[a,b,c,d]of solids){const cx=Math.max(a,Math.min(b,P.x)),cz=Math.max(c,Math.min(d,P.z)),ex=P.x-cx,ez=P.z-cz,l=Math.hypot(ex,ez);if(l<R&&l>1e-6){P.x=cx+ex/l*R;P.z=cz+ez/l*R;}}
     P.x=Math.max(Z.x0+.1,Math.min(Z.x1-.1,P.x));P.z=Math.max(Z.z0+.1,Math.min(Z.z1-.1,P.z));}}
 function open(it){keys.clear();lb.innerHTML='';const box_=document.createElement('div'),tx_=document.createElement('div'),foot=document.createElement('p');box_.className='in';tx_.className='tx';foot.textContent='押すか Esc で閉じる';
-  if(it.full){const im=new Image();im.src=it.full;box_.append(im);}
+  if(it.full){const im=new Image();im.src=it.full;box_.append(im);
+    if(it.slides){const show=()=>{const u=it.slides[turn(it,performance.now())];if(im.getAttribute('src')!==u)im.src=u;};show();timer=setInterval(show,200);}}
   const add=(tag,t,cl)=>{const e=document.createElement(tag);e.textContent=t;if(cl)e.className=cl;tx_.append(e);return e;};
   if(it.title)add('h2',it.title);add('p',it.text||'');
   if(it.ocr){add('p','— 写真の文字の読み取り(誤りがありえます) —','s');add('p',it.ocr);}
   for(const[t,u]of it.links||[]){const a=document.createElement('a');a.href=u;a.textContent=t;a.target='_blank';a.rel='noopener noreferrer';add('p','').append(a);}
   box_.append(tx_);lb.append(box_,foot);lb.classList.add('on');}
-function close(){lb.classList.remove('on');}
+function close(){clearInterval(timer);lb.classList.remove('on');}
 lb.addEventListener('click',e=>{if(e.target.tagName!=='A')close();});
 const keys=new Set();
 addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
@@ -204,6 +210,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
       if(zone!=='k2'){walked+=Math.hypot(P.x-x0,P.z-z0);if(walked>.25){walked=0;step();}}}else walked=.2;
     for(const p of portals)if(p.zone===zone&&Math.hypot(p.x-P.x,p.z-P.z)<.18){go(p);break;}}
   camera();const Z=ZONES[zone];gl.viewport(0,0,W,H);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
+  for(const it of shows)it.q.tex=it.frames[turn(it,now)];
   gl.useProgram(pr);for(let i=0;i<4;i++)gl.disableVertexAttribArray(i);gl.enableVertexAttribArray(ap);gl.enableVertexAttribArray(at);gl.activeTexture(gl.TEXTURE0);
   gl.uniformMatrix4fv(um,false,VP);gl.uniform3fv(ue,eye);gl.uniform3fv(ufc,Z.fog);
   for(const q of quads){const x=q.c[0][0];if(x<Z.x0-.5||x>Z.x1+.5)continue;gl.uniform1f(ufd,q.lit===1&&zone!=='za'?40:Z.fd);gl.uniform1f(ul,q.lit);

@@ -34,6 +34,30 @@ def cut(it, key):
     im.thumbnail((1200, 1200)); im.save(out / f'{key}.jpg', quality=88)
     it.update(img=quote(f'縮小/{key}.jpg'), full=quote(f'縮小/{key}_full.jpg'), ar=round(im.width / im.height, 4))
 
+def screen_quad(f):
+    """暗がりに浮かぶ画面の四隅(左上, 右上, 右下, 左下)"""
+    mask = (cv2.cvtColor(f, cv2.COLOR_BGR2GRAY) > 12).astype(np.uint8)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8))
+    p = max(cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0], key=cv2.contourArea).reshape(-1, 2)
+    s, d = p[:, 0] + p[:, 1], p[:, 0] - p[:, 1]
+    return [p[s.argmin()], p[d.argmax()], p[s.argmax()], p[d.argmin()]]
+
+def slides(it, key):
+    """動画から静止画を切り出し、貼る面と同じ大きさの正面向きにする。動画そのものはページで使わない"""
+    w, h = Image.open(out / f'{key}.jpg').size
+    dst = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
+    urls = []
+    for i, s in enumerate(it['slides']['shots']):
+        cap = cv2.VideoCapture(str(folder / s['src']))
+        cap.set(cv2.CAP_PROP_POS_MSEC, s['t'] * 1000)
+        ok, f = cap.read()
+        assert ok, s
+        q = np.float32(s.get('quad') or screen_quad(f))
+        f = cv2.warpPerspective(f, cv2.getPerspectiveTransform(q, dst), (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        Image.fromarray(cv2.cvtColor(f, cv2.COLOR_BGR2RGB)).save(out / f'{key}_s{i:02d}.jpg', quality=88)
+        urls.append(quote(f'縮小/{key}_s{i:02d}.jpg'))
+    it.update(img=urls[0], full=urls[0], sec=it['slides']['sec'], slides=urls)
+
 def card(it, key):
     """写真ではなく、文の札。it['card'] の行を描き、it['essay'] の md を拡大表示の本文にする"""
     im = Image.new('RGB', (600, 800), '#e9e2d2')
@@ -47,8 +71,12 @@ def card(it, key):
 
 for n, it in enumerate(spec['items']):
     (card if 'card' in it else cut)(it, f'h{n:02d}')
+    if it.get('slides'):
+        slides(it, f'h{n:02d}')
 if spec.get('phone'):
     cut(spec['phone'], 'phone')
+    if spec['phone'].get('slides'):
+        slides(spec['phone'], 'phone')
 
 page = (here / 'hachiku.html').read_text(encoding='utf-8')
 page = page.replace('__PROPS__', (here / 'props.js').read_text(encoding='utf-8'))
