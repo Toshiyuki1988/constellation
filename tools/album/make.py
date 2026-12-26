@@ -292,6 +292,7 @@ for path, up in [(year / '地図.html', '')] + [(f / i['page'], '../') for f, i 
         path.write_text(text + tags if cut < 0 else text[:cut] + tags + text[cut:], encoding='utf-8')
 # 鑑賞者(1日1人、どこか1つの部屋に現れる)。部屋の台詞は <展覧会>/鑑賞者.json {"works":{作品の題かファイル名:台詞},"other":[台詞]}
 shutil.copy2(here / 'viewer.js', gdir / 'viewer.js')
+shutil.copy2(here / 'zoom.js', gdir / 'zoom.js')   # 写真の小窓のズーム(全部屋で共通)
 rooms = {}
 for folder, info in infos:
     if info['form'] != '迷宮':
@@ -315,6 +316,10 @@ for folder, info in infos:
         tags = '<script src="../%E9%91%91%E8%B3%9E%E8%80%85.js"></script><script src="../../ghost/viewer.js"></script>\n'
         cut = text.rfind('</body>')
         text = text + tags if cut < 0 else text[:cut] + tags + text[cut:]
+    if 'ghost/zoom.js' not in text:
+        tag = '<script src="../../ghost/zoom.js"></script>\n'
+        cut = text.rfind('</body>')
+        text = text + tag if cut < 0 else text[:cut] + tag + text[cut:]
     path.write_text(text, encoding='utf-8')
 (year / '鑑賞者.js').write_text('window.VIEWER_DATA=' + js({'rooms': rooms}) + ';\n', encoding='utf-8')
 backup = here.resolve() / 'backup.py'
