@@ -169,10 +169,15 @@ for(const x of[5.6,6.7,7.8,8.9])for(const z of[2.2,4,5.8]){for(const a of[0,Math
 // 一畝(トマト)。段階ごとの絵
 const stageTex=[0,1,2,3,4].map(n=>paint(256,256,g=>{
   const leaf=(cnt,col)=>{for(let i=0;i<cnt;i++){g.fillStyle=col[i%col.length];g.beginPath();g.ellipse(128+(rnd()-.5)*150,50+rnd()*180,9+rnd()*13,5+rnd()*8,rnd()*3,0,7);g.fill();}};
-  const fruit=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle='#fff5';g.beginPath();g.arc(x-r/3,y-r/3,r/4,0,7);g.fill();};
+  const fruit=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();if(n<2){g.fillStyle='#fff5';g.beginPath();g.arc(x-r/3,y-r/3,r/4,0,7);g.fill();}};
   const F=[[84,110],[170,130],[112,175],[160,82],[96,66]];
   if(n<3){g.strokeStyle='#8a6a3c';g.lineWidth=8;g.beginPath();g.moveTo(128,256);g.lineTo(128,20);g.stroke();leaf(n===2?90:130,n===2?['#6f7d2e','#8c7a2c','#3f5a22']:['#38692a','#5b8c33','#7ea83f']);
-    for(const[x,y]of F){fruit(x,y,21,n===0?'#8fae3c':n===1?'#d8321f':'#9c2a1c');if(n===2){g.fillStyle='#2a0d08';g.beginPath();g.arc(x+4,y+3,9,0,7);g.fill();g.strokeStyle='#efe6c8';g.lineWidth=3;for(let k=0;k<3;k++){g.beginPath();g.moveTo(x-4+k*7,y+4);g.quadraticCurveTo(x+k*7,y-6,x+3+k*7,y+2);g.stroke();}}}}
+    for(const[x,y]of F){fruit(x,y,21,n===0?'#8fae3c':n===1?'#d8321f':'#9c2a1c');}
+    // 虫食い: 顔に見えないよう、実ごとに位置・形・数を変える(傷の無い実も残す)
+    if(n===2){const hole=(x,y,rx,ry,t)=>{g.fillStyle='#4a160e';g.beginPath();g.ellipse(x,y,rx,ry,t,0,7);g.fill();};
+      hole(72,116,7,4,.7);hole(181,119,5,8,-.5);hole(186,141,3,3,0);hole(104,190,9,4,-.9);
+      g.strokeStyle='#e4d9a8';g.lineWidth=3;g.beginPath();g.moveTo(72,116);g.quadraticCurveTo(58,104,62,92);g.stroke();
+      g.strokeStyle='#3a120c';g.lineWidth=2;g.beginPath();g.moveTo(158,66);g.lineTo(163,80);g.lineTo(157,88);g.lineTo(166,98);g.stroke();}}
   else if(n===3){g.strokeStyle='#6a5230';g.lineWidth=8;g.beginPath();g.moveTo(128,256);g.quadraticCurveTo(140,170,190,120);g.stroke();leaf(45,['#6b5526','#4d4320','#83682e']);
     for(let i=0;i<14;i++)fruit(30+rnd()*195,226+rnd()*22,9+rnd()*14,['#6d1f16','#3d1a12','#8a3a1e'][i%3]);
     g.fillStyle='#111';for(const[x,y]of[[70,196],[176,204]]){g.beginPath();g.ellipse(x,y,27,17,-.2,0,7);g.fill();g.beginPath();g.arc(x+24,y-17,12,0,7);g.fill();g.fillStyle='#e0b030';g.beginPath();g.moveTo(x+33,y-19);g.lineTo(x+54,y-8);g.lineTo(x+32,y-10);g.fill();g.fillStyle='#111';g.fillRect(x-6,y+14,4,18);g.fillRect(x+8,y+14,4,18);}}
