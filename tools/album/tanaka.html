@@ -116,7 +116,7 @@ const things=[],byKey={};
 function thing(o){things.push(o);return o;}
 const fabric=(r,side,u0,u1,col,y0=0,y1=1.4)=>{const[x,z,ry]=onWall(r,side,(u0+u1)/2,.008);board(x,(y0+y1)/2,z,u1-u0,y1-y0,ry,cloth(col),1);};
 function hang(r,side,u,y,h,key,o={}){const it=D.items.find(i=>i.key===key),w=o.w||h*it.ar;const lean=o.lean||0,[x,z,ry]=onWall(r,side,u,o.off||.016);
-  const q=board(x,y,z,w,h,ry,texture(it.img),1,lean);if(r==='d')q.glow=.35;const t=thing(Object.assign({q,x:x+Math.sin(ry)*lean/2,y,z:z+Math.cos(ry)*lean/2,ry,w,h},it));byKey[key]=t;return t;}
+  const q=board(x,y,z,w,h,ry,texture(it.img),1,lean);if(r==='d')q.glow=.6;const t=thing(Object.assign({q,x:x+Math.sin(ry)*lean/2,y,z:z+Math.cos(ry)*lean/2,ry,w,h},it));byKey[key]=t;return t;}
 const lean=(r,side,u,h,key)=>hang(r,side,u,h/2,h,key,{lean:.13,off:.03});
 const number=(r,side,u,n,y=.12)=>{const[x,z,ry]=onWall(r,side,u,.02);board(x,y,z,.13,.11,ry,label([n],'#f4f3ef','#151515',128,108,66),1);};
 function reading(r,side,u,y,w,h,tex,key,off=.02){const[x,z,ry]=onWall(r,side,u,off);const q=board(x,y,z,w,h,ry,tex,1);return thing(Object.assign({q,x,y,z,ry},D.reads[key]));}
