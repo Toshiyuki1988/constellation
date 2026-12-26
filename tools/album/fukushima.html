@@ -306,19 +306,6 @@ function event(dt){since+=dt;const here=cell(P.x|0,P.z|0)==='f',[f,d]=facing(ROW
     if(stage===4&&told<2){told=2;say('芽が出てる。腐ったところから。会場の解説板は、生と死を分けずに、両方をふくむエネルギーだって書いてたよ。',12000);}}}
 window.AGRI={stage:setStage,state:()=>({stage,seen,told,x:P.x,z:P.z})};
 
-// 鑑賞者の道順: at=立つ所、see=眺める先(ある所で立ち止まる)、say=近づいた時のひとこと(架空)。板壁と仕切りのすき間を通る
-const ROUTE=[
- {at:[5.4,19.2],see:[4.5,19.2],say:'ガラスの下に、こんなにたくさん。一枚ずつ見ていたら、日が暮れそうです。'},
- {at:[5.9,21.2],see:[5.9,20.6],say:'外は暑いですね。畑の仕事は、朝の五時からだそうですよ。'},
- {at:[6.5,21]},{at:[7,18]},{at:[7,16.5]},
- {at:[6.75,15.6],see:[6,15.6],say:'水しぶきの中だと、人も葉っぱも、同じ明るさなんですね。'},
- {at:[7.65,14.6]},{at:[7.65,13.5]},
- {at:[6.9,12.9],see:[6,12.9],say:'このみみず、人の背中より大きい。撮る人には、こう見えていたのかな。'},
- {at:[7.1,12.8],see:[8,12.9],say:'人の顔と野菜が、同じ大きさで並んでいるんです。'},
- {at:[6.35,12.3]},{at:[6.35,11.3]},
- {at:[6.75,10.8],see:[6,10.8],say:'道具と花が、分けられていない。片づけきれない感じが、好きです。'},
- {at:[7.2,10.8],see:[8,10.8],say:'山になった野菜は、うれしいのと、急かされるのと、両方ありますね。'}];
-//__VIEWER__
 let last=0,hudT='';
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   const dpr=Math.min(2,devicePixelRatio||1),W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
@@ -332,9 +319,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
       walked+=m;if(walked>.45){walked=0;step();}}else walked=.3;
     event(dt);}
   EH+=((up?1.75:.5)-EH)*Math.min(1,dt*5);
-  camera();
-  const v=viewer.update(lb.classList.contains('on')?0:dt),vin=indoor(cell(v.x|0,v.z|0));viewer.q.sun=!vin;viewer.q.hut=vin?.86:0;viewer.q.face=0;
-  gl.viewport(0,0,W,H);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  camera();gl.viewport(0,0,W,H);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   for(let i=0;i<4;i++)gl.disableVertexAttribArray(i);
   gl.disable(gl.DEPTH_TEST);gl.useProgram(sky);const U=n=>gl.getUniformLocation(sky,n);
   const sun=SUN,low=[.80,.90,.96],high=[.08,.40,.86],tint=[1.30,1.20,1.0];

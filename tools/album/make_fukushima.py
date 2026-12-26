@@ -48,7 +48,6 @@ essay = (folder / '論考.md').read_text(encoding='utf-8')
 essay = re.sub(r'(?m)^#+ ', '', essay.split('\n## 参照')[0]).strip()
 D = {'items': items, 'reads': spec['reads'], 'essay': essay, 'veg': veg, 'panel': panel}
 page = (pathlib.Path(__file__).parent / 'fukushima.html').read_text(encoding='utf-8')
-page = page.replace('//__VIEWER__', (pathlib.Path(__file__).parent / 'viewer.js').read_text(encoding='utf-8'))
 # make.py が読めるように、D は 1 行の純 JSON で置く
 page = page.replace('__DATA__', 'const D=' + json.dumps(D, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c') + ';')
 (folder / '迷宮.html').write_text(page, encoding='utf-8')

@@ -290,6 +290,33 @@ for path, up in [(year / '地図.html', '')] + [(f / i['page'], '../') for f, i 
         tags = '<script src="%E7%95%B0%E5%A4%89%E3%81%AE%E7%B4%A0.js"></script><script src="../../ghost/anomaly.js"></script>\n'
         cut = text.rfind('</body>')
         path.write_text(text + tags if cut < 0 else text[:cut] + tags + text[cut:], encoding='utf-8')
+# 鑑賞者(1日1人、どこか1つの部屋に現れる)。部屋の台詞は <展覧会>/鑑賞者.json {"works":{作品の題かファイル名:台詞},"other":[台詞]}
+shutil.copy2(here / 'viewer.js', gdir / 'viewer.js')
+rooms = {}
+for folder, info in infos:
+    if info['form'] != '迷宮':
+        continue
+    t = folder / '鑑賞者.json'
+    rooms[folder.name] = json.loads(t.read_text(encoding='utf-8')) if t.exists() else {'other': ['ゆっくり見ていくと、時間を忘れますね。', 'どうぞ、先に見てください。わたしはもう少しここに。']}
+    path = folder / info['page']
+    text = path.read_text(encoding='utf-8')
+    if 'VROOM_B=' not in text and 'const things=' in text:   # 作品の一覧を持つ部屋: 鑑賞者が読めるように渡す
+        text, n = re.subn(r'\n\}\)\(\);\n</script>', lambda m: '\nwindow.VROOM_B={P,things,solids,open,cv,lb,vp:()=>VP};' + m[0], text, count=1)
+        assert n == 1, folder.name
+    if 'VROOM_H=' not in text and 'const ZONES' in text:
+        text, n = re.subn(r'\n\}\)\(\);\n</script>(?![\s\S]*\n\}\)\(\);\n</script>)', lambda m: '\nwindow.VROOM_H={P,zone:()=>zone,ZONES,solids,targets,cv,lb,vp:()=>VP};' + m[0], text)
+        assert n == 1, folder.name
+    if 'VROOM_T=' not in text and 'wallAt=(cx,cy)' in text and '(async()=>{' in text:
+        text, n = re.subn(r'\n\}\)\(\);\n</script>', lambda m: "\nwindow.VROOM_T={pos:()=>({x:px,z:py}),wallAt,canvas:document.getElementById('view')};" + m[0], text, count=1)
+        assert n == 1, folder.name
+    if 'VROOM_VP=' not in text and 'drawWorld(now,mul(Pm,V),' in text:
+        text = text.replace('drawWorld(now,mul(Pm,V),', 'drawWorld(now,window.VROOM_VP=mul(Pm,V),')
+    if 'ghost/viewer.js' not in text:
+        tags = '<script src="../%E9%91%91%E8%B3%9E%E8%80%85.js"></script><script src="../../ghost/viewer.js"></script>\n'
+        cut = text.rfind('</body>')
+        text = text + tags if cut < 0 else text[:cut] + tags + text[cut:]
+    path.write_text(text, encoding='utf-8')
+(year / '鑑賞者.js').write_text('window.VIEWER_DATA=' + js({'rooms': rooms}) + ';\n', encoding='utf-8')
 backup = here.resolve() / 'backup.py'
 (year.parent / 'マップと幽霊.cmd').write_bytes(f'@echo off\r\nchcp 65001 >nul\r\ncd /d "%~dp0"\r\nstart "" /b python "{backup}" --if-due\r\nnode ghost\\server.mjs --open\r\npause\r\n'.encode('utf-8'))
 (year.parent / 'Duetへの依頼文.txt').write_text('''鑑賞スケジュールは「予定.csv」(UTF-8)1つにまとめてください。
