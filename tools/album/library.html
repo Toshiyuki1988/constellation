@@ -7,36 +7,42 @@
 <title>岡崎の図書館(本棚のモック)</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f7f4ee;color:#221d18;font:14px/1.7 system-ui,sans-serif;padding:24px 16px 200px;overflow-x:hidden}
+body{margin:0;background:radial-gradient(900px 500px at 50% 0,#fff3d6,transparent 70%),#f3ead9;color:#2b2119;font:14px/1.7 system-ui,sans-serif;padding:24px 16px 200px;overflow-x:hidden}
 header,main{max-width:760px;margin:0 auto;position:relative}
-header{margin-bottom:54px;text-align:center}
-h1{font:900 clamp(44px,9vw,84px)/1.1 'Yu Gothic','Hiragino Sans',sans-serif;letter-spacing:-.02em;margin:0;white-space:nowrap}
-header .en{font:700 15px/1 'Yu Gothic',sans-serif;letter-spacing:.55em;margin-top:6px}
+header{margin-bottom:54px;text-align:center;padding-top:86px}
+.lamp{position:absolute;top:-24px;width:96px;height:120px;overflow:visible}
+h1{font:700 clamp(40px,8vw,72px)/1.15 'Yu Mincho','Hiragino Mincho ProN',serif;letter-spacing:.06em;color:#4a2f1d;margin:0;white-space:nowrap}
+header .en{font:600 13px/1 'Yu Mincho',serif;color:#8a6a4a;letter-spacing:.55em;margin-top:6px}
 header .sub{font:600 14px/1.8 'Yu Mincho',serif;margin-top:12px}
-.catch{position:absolute;right:-112px;top:-4px;writing-mode:vertical-rl;white-space:nowrap;font:700 20px/1.7 'Yu Mincho',serif;letter-spacing:.12em;text-align:left}
+.catch{position:absolute;right:-112px;top:90px;color:#6b4a30;writing-mode:vertical-rl;white-space:nowrap;font:700 20px/1.7 'Yu Mincho',serif;letter-spacing:.12em;text-align:left}
 section{position:relative;margin:0 auto 74px;min-height:200px}
 h2{font:700 14px/1.4 'Yu Mincho',serif;margin:0 0 4px}
 h2 small{font-weight:400;margin-left:8px;color:#8d8272}
-.row{display:flex;align-items:flex-end;gap:3px;flex-wrap:wrap;border-bottom:8px solid #2a241e;padding:0 10px;min-height:150px}
+.row{display:flex;align-items:flex-end;gap:3px;flex-wrap:wrap;border-bottom:14px solid #9a6a3e;box-shadow:inset 0 -2px #c8965f,0 12px 12px -10px #4a2f1d99;background:linear-gradient(#0000 70%,#c8965f22);padding:0 10px;min-height:150px}
 .book{min-width:40px;flex:none;padding:8px 6px;border:0;border-radius:3px 3px 0 0;cursor:pointer;color:#fbf7ee;font:12px/1.35 'Yu Mincho',serif;writing-mode:vertical-rl;text-align:start;overflow:hidden;transition:transform .15s;border-top:3px solid #ffffff55}
 .book span{display:block;height:100%;white-space:normal;overflow-wrap:anywhere}
 .book:hover,.book:focus-visible{transform:translateY(-8px)}
-.book.same{box-shadow:0 0 0 2px #e8518a,0 0 14px #e8518a}
+.book.same{box-shadow:0 0 0 2px #e0a52e,0 0 14px #e0a52e}
 .book.on{transform:translateY(-14px)}
 .empty{margin:0 0 14px 4px;color:#a89b86;font-size:12px}
 .cut{position:absolute;z-index:2;pointer-events:none;filter:drop-shadow(2px 4px 4px #0004)}
-.word{position:absolute;z-index:3;pointer-events:none;color:#e8518a;font:700 21px/1.2 'HGP創英角ﾎﾟｯﾌﾟ体','HG丸ｺﾞｼｯｸM-PRO','Yu Gothic',sans-serif;white-space:nowrap}
-.doodle{position:absolute;z-index:3;pointer-events:none;overflow:visible;fill:none;stroke:#e8518a;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.word{position:absolute;z-index:3;pointer-events:none;font:600 17px/1.2 'UD デジタル 教科書体 NK-R','Yu Kyokasho','Yu Mincho',serif;letter-spacing:.08em;white-space:nowrap}
+.doodle{position:absolute;z-index:3;pointer-events:none;overflow:visible;fill:none;stroke-width:2.2;opacity:.9;stroke-linecap:round;stroke-linejoin:round}
 #player{position:fixed;left:12px;bottom:12px;z-index:6;display:flex;gap:6px}
 #player button{border:2px solid #221d18;background:#fffdf8;border-radius:999px;padding:6px 14px;font:600 12px/1.4 system-ui,sans-serif;cursor:pointer}
 #card{position:fixed;z-index:7;left:50%;bottom:58px;transform:translateX(-50%);width:min(620px,94vw);background:#fffdf8;border:2px solid #221d18;border-radius:10px;padding:14px 18px;box-shadow:0 8px 30px #0003;display:none}
-#card b{font:700 15px/1.6 'Yu Mincho',serif;display:block} #card p{margin:6px 0 0;color:#776c5c;font-size:13px} #card a{color:#c02a66;word-break:break-all}
+#card b{font:700 15px/1.6 'Yu Mincho',serif;display:block} #card p{margin:6px 0 0;color:#776c5c;font-size:13px} #card a{color:#8a5516;word-break:break-all}
 #card button{position:absolute;right:8px;top:6px;border:0;background:none;font-size:16px;cursor:pointer}
+.coaster{position:absolute;z-index:1;width:74px;height:74px;border-radius:50%;background:#fffaf0;border:2px solid;box-shadow:0 0 0 5px #fffaf0,0 3px 10px #0003;display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 10px/1.35 'Yu Mincho',serif;pointer-events:none}
+.coaster b{font-size:17px}
+#sky{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:0}
+.table{max-width:760px;margin:0 auto;height:170px;display:block;width:100%}
 @media(max-width:1020px){header,main{max-width:calc(100vw - 150px)}.catch{right:-60px;font-size:15px}}
-@media(max-width:640px){header,main{max-width:100%}.catch{display:none}h1{font-size:38px}section{padding-top:110px}}
+@media(max-width:640px){header,main{max-width:100%}.catch{display:none}h1{font-size:38px}section{padding-top:110px}.coaster,#sky{display:none}}
 </style></head><body>
-<header><h1>岡崎の図書館</h1><div class="en">OKAZAKI LIBRARY</div><div class="sub">論考で参照した本と記事を、展覧会ごとの棚に。</div><div class="catch">見たものの隣に、<br>読んだものを置く。</div></header>
+<header><svg class="lamp" style="left:6%" viewBox="0 0 96 120" aria-hidden="true"></svg><svg class="lamp" style="right:6%" viewBox="0 0 96 120" aria-hidden="true"></svg><h1>岡崎の図書館</h1><div class="en">OKAZAKI LIBRARY</div><div class="sub">喫茶のある図書館。展覧会ごとの棚に、読んだものを置いています。</div><div class="catch">ひと息ついて、<br>見た日を読み返す。</div></header>
 <main></main>
+<svg class="table" viewBox="0 0 760 170" aria-hidden="true"></svg>
 <div id="card"></div>
 <div id="player"><button id="play">♪ 曲を回して流す</button><button id="next" hidden>次の曲 ▶▶</button></div>
 <script>
@@ -47,27 +53,43 @@ const el=(tag,text,parent)=>{const e=document.createElement(tag);if(text)e.textC
 let seed=11;const rnd=(a,b)=>a+(seed=(seed*48271)%2147483647)/2147483647*(b-a);
 // ---- 手書きの落書き(線を少しゆらして描く) ----
 const j=()=>rnd(-2.5,2.5),line=p=>'M'+p.map(([x,y])=>(x+j()).toFixed(1)+' '+(y+j()).toFixed(1)).join(' L');
+const ring=(x,y,r)=>'M'+(x+r)+' '+y+' C'+(x+r+j()/2)+' '+(y+r*1.3)+' '+(x-r*1.3)+' '+(y+r)+' '+(x-r)+' '+y+' C'+(x-r)+' '+(y-r*1.3)+' '+(x+r)+' '+(y-r*1.2)+' '+(x+r+j())+' '+(y+j());
 const SHAPE={
- star:()=>line([[30,4],[46,54],[3,22],[57,22],[14,54],[30,4]]),
- heart:()=>'M30 52 C-8 26 8 0 30 18 C52 -2 70 26 '+(30+j())+' '+(54+j()),
- cross:()=>line([[8,8],[52,52]])+line([[52,10],[10,50]]),
- arrow:()=>'M4 46 C18 4 40 62 56 16'+line([[44,18],[56,14],[58,28]]),
- note:()=>line([[22,44],[22,8],[50,2],[50,38]])+'M22 44 a9 7 0 1 1 -1 -1 M50 38 a9 7 0 1 1 -1 -1',
- spiral:()=>'M30 30 a6 6 0 0 1 10 4 a13 13 0 0 1 -22 4 a20 20 0 0 1 30 -26 a27 27 0 0 1 4 30',
- drops:()=>'M16 8 q-14 22 0 24 q14 -2 0 -24 M42 24 q-12 20 0 22 q12 -2 0 -22',
- spark:()=>line([[30,2],[30,18]])+line([[30,42],[30,58]])+line([[2,30],[18,30]])+line([[42,30],[58,30]])+line([[10,10],[20,20]])+line([[50,50],[40,40]]),
- eye:()=>'M2 30 q28 -30 56 0 q-28 30 -56 0 M30 22 a8 8 0 1 1 -1 0',
- fish:()=>'M6 30 q22 -24 42 0 q-20 24 -42 0 M48 30 l12 -12 l-2 24 z M16 26 l1 1'};
+ tape:()=>line([[2,50],[14,30],[22,44],[34,12],[40,30],[58,6]]),
+ pot:()=>line([[20,38],[24,58],[38,58],[42,38],[20,38]])+line([[30,38],[18,12]])+line([[31,38],[33,6]])+line([[32,38],[48,16]]),
+ scissors:()=>ring(12,46,8)+ring(34,52,7)+line([[18,40],[52,6]])+line([[32,45],[24,8]]),
+ paper:()=>line([[8,10],[46,4],[54,20],[44,26],[56,40],[40,56],[30,46],[10,54],[8,10]]),
+ cloth:()=>line([[2,14],[12,4],[22,14],[32,4],[42,14],[52,4]])+ring(14,34,8)+ring(40,34,8)+line([[2,56],[12,48],[22,56],[32,48],[42,56],[52,48]]),
+ root:()=>line([[30,4],[30,36],[16,56]])+line([[30,36],[30,58]])+line([[30,36],[46,56]])+line([[30,16],[16,6]])+line([[30,22],[46,10]]),
+ window:()=>line([[8,4],[52,4],[52,56],[8,56],[8,4]])+line([[23,4],[23,56]])+line([[38,4],[38,56]])+line([[8,38],[52,38]]),
+ sea:()=>[20,32,44].map(y=>'M4 '+y+' q7 -7 14 0 t14 0 t14 0 t12 0').join(' '),
+ sun:()=>ring(30,30,13)+[[30,2,30,12],[30,48,30,58],[2,30,12,30],[48,30,58,30],[10,10,17,17],[50,50,43,43],[50,10,43,17],[10,50,17,43]].map(([a,b,c,d])=>line([[a,b],[c,d]])).join(''),
+ worm:()=>'M4 40 C14 14 24 58 34 36 S50 14 58 30 M55 28 l1 1',
+ house:()=>line([[10,56],[10,26],[30,6],[50,26],[50,56],[10,56]])+line([[24,56],[24,38],[36,38],[36,56]]),
+ lamp:()=>line([[24,56],[28,20],[34,20],[38,56],[24,56]])+line([[22,20],[31,8],[40,20],[22,20]])+line([[2,8],[18,12]])+line([[60,8],[44,12]]),
+ orbit:()=>ring(30,30,7)+'M4 38 C0 22 56 6 58 22 C60 38 6 54 4 38',
+ fruit:()=>ring(28,36,18)+line([[28,18],[30,6],[42,4]]),
+ plumb:()=>line([[30,0],[30,36]])+line([[22,36],[38,36],[30,58],[22,36]])+'M6 40 q24 14 48 0',
+ spin:()=>'M30 30 a6 6 0 0 1 10 4 a13 13 0 0 1 -22 4 a20 20 0 0 1 30 -26 a27 27 0 0 1 4 30',
+ pole:()=>line([[30,4],[30,58]])+line([[14,12],[46,12]])+line([[18,20],[42,20]])+'M14 12 Q6 20 0 16 M46 12 q8 10 14 6',
+ slide:()=>line([[12,58],[12,12],[24,12],[56,54]])+line([[12,24],[22,24]])+line([[12,36],[22,36]])+line([[12,48],[22,48]]),
+ clock:()=>ring(30,32,22)+line([[30,32],[30,18]])+line([[30,32],[42,36]])+line([[14,8],[6,16]])+line([[46,8],[54,16]]),
+ moon:()=>'M38 6 C8 8 6 50 38 54 C22 40 22 20 38 6',
+ fluff:()=>[0,1,2,3,4,5,6,7,8].map(i=>{const t=i*Math.PI*2/9,x=30+20*Math.cos(t),y=24+20*Math.sin(t);return line([[30,24],[x,y]])+ring(x,y,2);}).join('')+'M30 24 Q26 44 34 58',
+ sprout:()=>line([[30,56],[30,22]])+'M30 34 C12 34 10 18 12 16 C24 16 30 22 30 34 M30 26 C46 28 52 10 50 8 C38 8 30 14 30 26',
+ cup:()=>line([[12,26],[18,50],[38,50],[44,26],[12,26]])+'M44 30 q14 0 8 10 q-4 7 -12 4 M8 56 q20 6 40 0 M22 18 q-6 -7 0 -14 M34 18 q-6 -7 0 -14',
+ bookmark:()=>line([[18,4],[42,4],[42,56],[30,44],[18,56],[18,4]])};
 const NS='http://www.w3.org/2000/svg';
-function doodle(sec,kind,css,size){const s=document.createElementNS(NS,'svg'),p=document.createElementNS(NS,'path');s.setAttribute('viewBox','0 0 60 60');s.setAttribute('class','doodle');s.setAttribute('width',size);s.setAttribute('height',size);s.setAttribute('aria-hidden','true');p.setAttribute('d',SHAPE[kind]());s.appendChild(p);Object.assign(s.style,css);sec.appendChild(s);}
-const KIND={'大角':['arrow','spiral'],Linder:['heart','cross'],THANDIWE:['spark','star'],'ファトマ':['eye','fish'],'福島':['spiral','drops'],LEBOHANG:['spark','heart'],'浅野':['star','spark'],'笹本':['spiral','arrow'],'玉野':['cross','arrow'],'田中功起':['note','star'],'川内':['drops','spark']};
+function doodle(sec,kind,css,size,color){const s=document.createElementNS(NS,'svg'),p=document.createElementNS(NS,'path');s.setAttribute('viewBox','0 0 60 60');s.setAttribute('class','doodle');s.setAttribute('width',size);s.setAttribute('height',size);s.setAttribute('aria-hidden','true');p.setAttribute('d',SHAPE[kind]());s.style.stroke=color;s.appendChild(p);Object.assign(s.style,css);sec.appendChild(s);}
+const KIND={'大角':['tape','pot'],Linder:['scissors','paper'],THANDIWE:['cloth','root'],'ファトマ':['window','sea'],'福島':['sun','worm'],LEBOHANG:['house','lamp'],'浅野':['orbit','fruit'],'笹本':['plumb','spin'],'玉野':['pole','slide'],'田中功起':['clock','moon'],'川内':['fluff','sprout']};
+const INK={'大角':['#1f1c1a','#2453a6'],Linder:['#c4122f','#1f1c1a'],THANDIWE:['#e07b12','#1f2f6b'],'ファトマ':['#40607a','#40607a'],'福島':['#e0850f','#2f7a3b'],LEBOHANG:['#6b3f8c','#c98a1b'],'浅野':['#1f6f8a','#b7791f'],'笹本':['#1d6f8f','#d2461f'],'玉野':['#3a5a9a','#b5402f'],'田中功起':['#c23f66','#283056'],'川内':['#5b7f3f','#8a6a4a']};
 // 棚の空いている右側にも、切り抜きと落書きを詰める
 function fill(sec,row,shelf,cuts){const last=[...row.children].pop(),used=shelf.books.length?last.offsetLeft+last.offsetWidth:110,free=row.clientWidth-used;
   if(free<150)return;const at=(x,y)=>({left:(used+x)+'px',top:(row.offsetTop+y)+'px'});
   const im=cuts.shift();if(im){im.style.cssText='';im.className='cut';const h=rnd(132,168),w=Math.min(free-30,190);
     Object.assign(im.style,{maxHeight:h+'px',maxWidth:w+'px',transform:'rotate('+rnd(-8,8)+'deg)'},{left:(used+rnd(14,Math.max(16,(free-w)*.45)))+'px',bottom:'2px'});sec.appendChild(im);}
-  const kinds=KIND[shelf.key]||['heart','star'],n=Math.min(4,Math.floor(free/110));
-  for(let k=0;k<n;k++)doodle(sec,kinds[k%2],Object.assign(at(free*(.42+k*.55/Math.max(1,n))+rnd(-14,14),rnd(14,100)),{transform:'rotate('+rnd(-24,24)+'deg)'}),rnd(26,54));}
+  const kinds=KIND[shelf.key]||['cup','bookmark'],ink=INK[shelf.key]||['#8a5a2a','#2f5d55'],n=Math.min(2,Math.floor(free/150));
+  for(let k=0;k<n;k++)doodle(sec,kinds[k%kinds.length],Object.assign(at(free*(.42+k*.55/Math.max(1,n))+rnd(-14,14),rnd(14,100)),{transform:'rotate('+rnd(-24,24)+'deg)'}),rnd(52,78),ink[k%2]);}
 function decorate(sec,row,shelf,i){const wide=innerWidth>640,inner=[];
   const side=(s,px)=>({[s?'right':'left']:px+'px'});
   shelf.cuts.forEach((src,k)=>{const s=(i+k)%2,im=el('img','',sec);im.src=src;im.alt='';im.className='cut';
@@ -76,10 +98,10 @@ function decorate(sec,row,shelf,i){const wide=innerWidth>640,inner=[];
     if(k===0)inner.push(im);
     Object.assign(im.style,wide?side(s,-(w-rnd(8,34))):side(s,rnd(0,40)),{top:wide?rnd(-24,44)+k*30+'px':'0px',transform:'rotate('+rnd(-11,11)+'deg)'});});
   const s=shelf.cuts.length?i%2:(i+1)%2;
-  shelf.words.forEach(t=>{const w=el('div',t,sec);w.className='word';Object.assign(w.style,side(1-s,rnd(0,90)),{top:(wide?-32:6)+rnd(-6,6)+'px',transform:'rotate('+rnd(-9,9)+'deg)'});});
-  const kinds=KIND[shelf.key]||['heart','star'];
-  doodle(sec,kinds[0],Object.assign(side(1-s,wide?rnd(-110,-70):rnd(100,150)),{top:rnd(40,100)+'px',transform:'rotate('+rnd(-18,18)+'deg)'}),wide?rnd(52,70):40);
-  doodle(sec,kinds[1],Object.assign(side(s,rnd(20,200)),{bottom:rnd(-56,-44)+'px',transform:'rotate('+rnd(-18,18)+'deg)'}),rnd(34,44));
+  shelf.words.forEach(t=>{const w=el('div',t,sec);w.className='word';w.style.color=(INK[shelf.key]||['#8a5a2a'])[0];Object.assign(w.style,side(1-s,rnd(0,90)),{top:(wide?-32:6)+rnd(-6,6)+'px',transform:'rotate('+rnd(-9,9)+'deg)'});});
+  const kinds=KIND[shelf.key]||['cup','bookmark'],ink=INK[shelf.key]||['#8a5a2a','#2f5d55'];
+  doodle(sec,kinds[0],Object.assign(side(1-s,wide?rnd(-110,-70):rnd(100,150)),{top:rnd(40,100)+'px',transform:'rotate('+rnd(-18,18)+'deg)'}),wide?rnd(60,80):40,ink[0]);
+  doodle(sec,kinds[1],Object.assign(side(s,rnd(20,200)),{bottom:rnd(-56,-44)+'px',transform:'rotate('+rnd(-18,18)+'deg)'}),rnd(40,52),ink[1]);
   if(wide)fill(sec,row,shelf,inner);}
 S.forEach((shelf,i)=>{const sec=el('section','',main),h=el('h2',shelf.name,sec);if(shelf.date)el('small',shelf.date,h);
   const row=el('div','',sec);row.className='row';
@@ -87,7 +109,30 @@ S.forEach((shelf,i)=>{const sec=el('section','',main),h=el('h2',shelf.name,sec);
   shelf.books.forEach((book,j)=>{const b=el('button','',row);b.className='book';b.title=book.title;b.setAttribute('aria-label',book.title);
     b.style.background=colors[i%colors.length];b.style.height=180+((book.title.length*7+j*13)%5)*14+'px';el('span',book.title,b);
     all.push({b,book,shelf});b.onclick=()=>open(b,book,shelf);});
-  decorate(sec,row,shelf,i);});
+  decorate(sec,row,shelf,i);coaster(sec,shelf,i);});
+function coaster(sec,shelf,i){if(!shelf.date)return;const[y,m,d]=shelf.date.split('-'),c=el('div','',sec);c.className='coaster';
+  el('span',y,c);el('b',+m+'.'+(+d),c);el('span','に見た',c);c.style.color=(INK[shelf.key]||['#8a5a2a'])[0];
+  Object.assign(c.style,{[i%2?'right':'left']:'-104px',bottom:'-30px',transform:'rotate('+rnd(-12,12)+'deg)'});}
+function svg(tag,attr,parent){const e=document.createElementNS(NS,tag);for(const k in attr)e.setAttribute(k,attr[k]);parent.appendChild(e);return e;}
+// 見た順に、棚を星でつなぐ
+function sky(){const old=document.getElementById('sky');if(old)old.remove();const s=svg('svg',{id:'sky',width:1,height:1,'aria-hidden':'true'},main);main.prepend(s);
+  const pts=[...main.querySelectorAll('section')].map((sec,i)=>[S[i],sec]).filter(([v])=>v.date).map(([v,sec],i)=>[i%2?778:-18,sec.offsetTop+9,v]);
+  svg('polyline',{points:pts.map(p=>p[0]+','+p[1]).join(' '),fill:'none',stroke:'#c9a04a','stroke-width':1,'stroke-dasharray':'2 6','stroke-linecap':'round',opacity:.8},s);
+  const W=main.clientWidth;s.querySelector('polyline').setAttribute('points',pts.map((p,i)=>(i%2?W+18:-18)+','+p[1]).join(' '));
+  pts.forEach((p,i)=>{const x=i%2?W+18:-18;svg('path',{d:'M'+x+' '+(p[1]-9)+' q2 7 9 9 q-7 2 -9 9 q-2 -7 -9 -9 q7 -2 9 -9z',fill:'#e0a52e'},s);});}
+sky();
+// 吊りランプ
+for(const l of document.querySelectorAll('.lamp')){svg('path',{d:'M48 -60 V46',stroke:'#4a2f1d','stroke-width':2},l);svg('ellipse',{cx:48,cy:86,rx:58,ry:34,fill:'#ffd36b',opacity:.22},l);
+  svg('path',{d:'M16 80 Q22 44 48 44 Q74 44 80 80 Z',fill:'#2f5d55'},l);svg('circle',{cx:48,cy:84,r:9,fill:'#ffdf8a'},l);}
+// 喫茶の卓: 珈琲、焼き菓子、開いた本、鉢植え
+{const t=document.querySelector('.table'),P=(d,f,extra={})=>svg('path',{d,fill:f,...extra},t),L=(d,c,w=2.5)=>P(d,'none',{stroke:c,'stroke-width':w,'stroke-linecap':'round'});
+  P('M20 122 H740 L752 138 H8 Z','#9a6a3e');P('M60 138 h14 v32 h-14z M686 138 h14 v32 h-14z','#6e4828');
+  svg('ellipse',{cx:190,cy:120,rx:56,ry:8,fill:'#fffaf0'},t);P('M152 72 h76 q-2 46 -38 46 q-36 0 -38 -46z','#c4563a');L('M228 82 q26 0 16 20 q-8 12 -24 8','#c4563a',7);svg('ellipse',{cx:190,cy:74,rx:36,ry:7,fill:'#4a2a17'},t);
+  L('M176 58 q-14 -16 0 -30 q12 -12 0 -26','#b79c83');L('M204 60 q-12 -14 2 -28 q10 -10 0 -22','#b79c83');
+  P('M300 120 q6 -34 40 -30 q34 4 36 30z','#d99a3e');L('M318 106 l4 4 M338 98 l3 5 M356 108 l4 3','#7a4a1a');
+  P('M420 118 q40 -26 72 -4 q32 -22 72 4 l-4 6 q-36 -16 -68 0 q-32 -16 -68 0z','#fffaf0',{stroke:'#8a6a4a','stroke-width':1.5});L('M492 114 v10 M440 108 q20 -8 38 0 M506 108 q20 -8 38 0','#b9a78c',1.2);
+  P('M628 122 l-10 -40 h60 l-10 40z','#b86a3c');for(const[d,c]of[['M648 82 q-44 -6 -46 -46 q40 2 46 46','#5b7f3f'],['M648 82 q-4 -56 26 -68 q18 32 -26 68','#6f9a4b'],['M648 82 q28 -36 56 -26 q-10 30 -56 26','#4c6e35']])P(d,c);}
+addEventListener('resize',sky);
 function open(b,book,shelf){for(const x of all)x.b.classList.remove('on','same');b.classList.add('on');
   const others=all.filter(x=>x.book.url===book.url&&x.b!==b);others.forEach(x=>x.b.classList.add('same'));
   card.textContent='';card.style.display='block';

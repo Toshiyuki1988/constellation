@@ -63,7 +63,7 @@ for d in sorted(album.iterdir()):
     if '福島' in d.name: songs.append({'title': '畑の笛(自作)', 'from': name, 'date': info.get('date', ''), 'synth': True})
 shelves.sort(key=lambda x: x['date']); songs.sort(key=lambda x: x['date'])
 own = load('蔵書.json', [])
-if own: shelves.append({'name': '自分で足した本', 'date': '', 'books': own, 'key': None, 'words': ['何もしない ♡'], 'cuts': []})
+if own: shelves.append({'name': '自分で足した本', 'date': '', 'books': own, 'key': None, 'words': ['何もしない時間'], 'cuts': []})
 
 # 福島の部屋の旋律は、部屋のページから同じコードを持ってくる(曲を二重に持たない)
 fk = (here / 'fukushima.html').read_text(encoding='utf-8')
