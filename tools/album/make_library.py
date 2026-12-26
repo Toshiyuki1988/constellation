@@ -61,11 +61,11 @@ for d in sorted(album.iterdir()):
     name = info.get('head') or info.get('title') or d.name
     shelves.append({'name': name, 'date': info.get('date', ''), 'books': books, 'key': key, 'words': art.get('words', []), 'cuts': cuts})
     # 各部屋で鳴らしている曲: 展覧会フォルダ直下と 音/ の音源(環境音の録音と、別音源版の _orch は除く)
-    titles = {'nemuri-solo-guitar': '眠りのギター(自作)', '映像の音': '映像の音(自作)'}
+    titles = {'畑の笛': '畑の笛(自作)', 'nemuri-solo-guitar': '眠りのギター(自作)', '映像の音': '映像の音(自作)'}
     for f in sorted([*d.glob('*'), *d.glob('音/*')]):
         if f.suffix.lower() not in ('.wav', '.mp3', '.m4a', '.ogg') or f.stem.startswith('環境音') or f.stem.endswith('_orch'): continue
         songs.append({'title': titles.get(f.stem, f.stem), 'from': name, 'date': info.get('date', ''), 'src': '../' + quote(d.name) + '/' + quote(f.relative_to(d).as_posix())})
-    if '福島' in d.name: songs.append({'title': '畑の笛(自作)', 'from': name, 'date': info.get('date', ''), 'synth': True})
+    if '福島' in d.name and not (d / '音/畑の笛.wav').exists(): songs.append({'title': '畑の笛(自作)', 'from': name, 'date': info.get('date', ''), 'synth': True})
 shelves.sort(key=lambda x: x['date']); songs.sort(key=lambda x: x['date'])
 own = load('蔵書.json', [])
 if own: shelves.append({'name': '自分で足した本', 'date': '', 'books': own, 'key': None, 'words': ['何もしない時間'], 'cuts': []})

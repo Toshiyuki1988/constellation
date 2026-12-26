@@ -203,7 +203,13 @@ function music(){while(barAt<ac.currentTime+1.6){const[name,...mel]=TUNE[bar%TUN
   [c[0],c[2],c[1]+12,c[2],c[1],c[2]].forEach((n,i)=>note('triangle',n,barAt+i*BEAT/2,BEAT*1.1,i?.035:.055,.006));
   let t=barAt;for(const[n,b]of mel){note('sine',n,t,b*BEAT*.96,.11,.07,true);note('triangle',n,t,b*BEAT*.9,.012,.09);t+=b*BEAT;}
   barAt+=BEAT*3;bar++;if(bar%TUNE.length===0)barAt+=BEAT*3;}}
-function startMusic(){bus=ac.createGain();bus.gain.value=mute?0:.8;bus.connect(ac.destination);barAt=ac.currentTime+.3;music();setInterval(music,400);}
+// 曲: 音/畑の笛.wav(Orchemy で録ったもの)があれば流す。37.74 秒が 1 周で、残りの余韻は次の頭に重ねる。無ければ合成の笛
+const SONG=[0,1].map(()=>new Audio('%E9%9F%B3/%E7%95%91%E3%81%AE%E7%AC%9B.wav'));let songOn=-1,songTimer=0;
+const songVol=()=>SONG.forEach(a=>a.volume=mute?0:.8);
+function loopSong(i){songOn=i;const a=SONG[i];a.currentTime=0;a.play().catch(()=>{});}
+function startMusic(){songVol();SONG[0].onerror=()=>{clearInterval(songTimer);startSynth();};loopSong(0);
+  songTimer=setInterval(()=>{if(SONG[songOn].currentTime>=37.74)loopSong(1-songOn);},40);}
+function startSynth(){bus=ac.createGain();bus.gain.value=mute?0:.8;bus.connect(ac.destination);barAt=ac.currentTime+.3;music();setInterval(music,400);}
 function wake(){if(!ac){ac=new AudioContext();startMusic();noise=ac.createBuffer(1,ac.sampleRate*.25,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}if(ac.state==='suspended')ac.resume();}
 addEventListener('keydown',wake);addEventListener('pointerdown',wake);
 function burst(type,freq,q,gain,dur,at){const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();src.buffer=noise;f.type=type;f.frequency.value=freq;f.Q.value=q;
@@ -234,7 +240,7 @@ addEventListener('blur',()=>keys.clear());
 const sndB=document.getElementById('snd'),SND='曲と足音';let born=0;
 const sndText=()=>sndB.textContent='♪ '+SND+': '+(mute?'なし':'あり');
 for(const ev of['keydown','pointerdown'])addEventListener(ev,()=>{if(!born){born=performance.now();sndText();}});
-sndB.addEventListener('click',()=>{if(performance.now()-born<600)return;mute=!mute;if(bus)bus.gain.value=mute?0:.8;sndText();sndB.blur();});
+sndB.addEventListener('click',()=>{if(performance.now()-born<600)return;mute=!mute;if(bus)bus.gain.value=mute?0:.8;songVol();sndText();sndB.blur();});
 for(const b of document.querySelectorAll('#pad button')){const k=b.dataset.k,key={tl:'ArrowLeft',tr:'ArrowRight',tf:'w',tb:'s',pu:'r',pd:'f'}[k];
   b.addEventListener('pointerdown',()=>{if(k==='rc')level=true;else keys.add(key);});for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>keys.delete(key));}
 setTimeout(()=>document.getElementById('card').classList.remove('on'),7000);
