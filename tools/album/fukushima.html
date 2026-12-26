@@ -140,8 +140,6 @@ const AT={water:[6.03,15.6,E,1.2,.5],leaves:[6.64,14.035,0,1.24,.52],couple:[6.6
 for(const it of D.items){if(it.floor)continue;const[x,z,ry,mw,y]=AT[it.key];let h=.86,w=h*it.ar;if(w>mw){w=mw;h=w/it.ar;}hang(x,y,z,w,h,ry,texture(it.img),it);}
 hang(7.97,.52,16.1,.56,.72,W_,texture(D.panel),Object.assign({full:D.panel},D.reads.panel));
 hang(7.968,.6,15.1,.66,.42,W_,label(['奪い合いの同じ高さ','覚え書き(Claude の読み)'],'#f4efe2','#2a2118'),{title:'覚え書き',text:D.essay});
-// 土間に敷いた写真
-for(const[n,z]of[[0,10.8],[1,15.45]]){const it=D.items.filter(i=>i.floor)[n],q=flat(7,.006,z,1.05,1.8,texture(it.img),1);q.hut=.8;q.face=1;thing(Object.assign({q,x:7,y:.02,z,ry:0,all:true},it));}
 // 小屋の中の道具
 for(const[x,z,w,h]of[[6.18,9.58,.24,.18],[6.16,9.58,.2,.32],[6.18,8.22,.22,.2],[6.18,14.22,.2,.16]]){box(x,0,z,w,h,w,T.brown,.6);solid(x,z,w,w);}
 box(6.12,0,16.78,.04,.82,.04,T.brown,.7);box(6.12,.8,16.74,.04,.05,.16,T.metal,.6);box(7.82,0,16.72,.18,.14,.18,T.metal,.7);
@@ -152,14 +150,27 @@ const BEAM=(()=>{const v=[];for(const[x,z,r]of HOLES){const t=1/SUN[1],fx=x-SUN[
 const beam=link('in vec3 p;in vec2 t;uniform mat4 m;out vec2 u;out vec3 w;void main(){u=t;w=p;gl_Position=m*vec4(p,1.);}',
  'in vec2 u;in vec3 w;uniform float tm;out vec4 o;void main(){if(w.x<6.02||w.x>7.98||w.z<8.02||w.z>16.98)discard;float a=smoothstep(0.,.45,u.x)*smoothstep(1.,.55,u.x)*(1.-u.y*.5);a*=.8+.2*sin(w.y*23.+w.z*11.+tm*.8);o=vec4(vec3(1.,.9,.62)*a*.11,0.);}');
 
-// 立て札
-function sign(x,z,ry,lines,o,y=.4){box(x,0,z,.04,y-.1,.04,T.brown);const q=board(x,y,z,.46,.24,ry,label(lines,'#efe6d2','#2a1c10'),1);q.sun=true;return thing(Object.assign({q,x,y,z,ry},o));}
-sign(5.9,20.6,0,['あぜ道','灼熱の太陽の下で'],D.reads.start);
-sign(8.7,20.7,0,['畑の札'],D.reads.field,.32);
 // 真昼の影は短くて濃い
 const shade=c=>paint(128,128,g=>{g.fillStyle=c;g.beginPath();for(let i=0;i<=24;i++){const a=i/24*7,r=i%2?58:44;g[i?'lineTo':'moveTo'](64+Math.cos(a)*r,64+Math.sin(a)*r);}g.fill();});
 const shSoil=shade('#1d1009');
 const cast=(x,z,w,d,tex)=>{flat(x,.004,z,w,d,tex,1).sun=true;};
+// 会場のガラスのテーブル: 小屋の外の畑に置き、2 枚の写真を続けて並べる。ガラスの照り返しは絵に重ねる
+const glassTex=src=>{const c=document.createElement('canvas'),g=c.getContext('2d');c.width=512;c.height=992;const tx=texture(c),im=new Image();
+  im.onload=()=>{g.drawImage(im,0,0,512,992);g.fillStyle='#d8f0ee18';g.fillRect(0,0,512,992);
+    for(const[y,w,a]of[[150,90,.2],[310,26,.26],[720,130,.13]]){g.fillStyle='rgba(255,255,255,'+a+')';g.beginPath();g.moveTo(0,y+190);g.lineTo(512,y);g.lineTo(512,y+w);g.lineTo(0,y+190+w);g.fill();}
+    gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);};
+  im.src=src;return tx;};
+{const X=4.5,Z0=18.1,W=.84,L=1.63,H=.24;
+  D.items.filter(i=>i.floor).forEach((it,n)=>{const z=Z0+L/2+n*L,q=flat(X,H+.004,z,W,L,glassTex(it.img),1);q.sun=true;thing(Object.assign({q,x:X,y:H,z,ry:0,all:true},it));});
+  const len=L*2,zc=Z0+L;
+  for(const x of[X-W/2-.02,X+W/2+.02])box(x,H-.035,zc,.04,.045,len+.08,T.metal,1);
+  for(const z of[Z0-.02,Z0+L,Z0+len+.02])box(X,H-.035,z,W,z===Z0+L?.037:.045,.04,T.metal,1);
+  for(const x of[X-W/2,X+W/2])for(const z of[Z0,zc,Z0+len])box(x,0,z,.045,H-.035,.045,T.metal,.8);
+  solid(X,zc,W+.08,len+.08);cast(X,zc+.06,W,len,paint(8,8,g=>{g.fillStyle='#4a2f1c';g.fillRect(0,0,8,8);}));}
+// 立て札
+function sign(x,z,ry,lines,o,y=.4){box(x,0,z,.04,y-.1,.04,T.brown);const q=board(x,y,z,.46,.24,ry,label(lines,'#efe6d2','#2a1c10'),1);q.sun=true;return thing(Object.assign({q,x,y,z,ry},o));}
+sign(5.9,20.6,0,['あぜ道','灼熱の太陽の下で'],D.reads.start);
+sign(8.7,20.7,0,['畑の札'],D.reads.field,.32);
 cast(5.9,20.66,.4,.16,shSoil);cast(8.7,20.76,.4,.16,shSoil);
 // 畑の作物(小屋を囲んで、うねを並べる)
 const plant=(kind)=>paint(256,256,(g)=>{g.strokeStyle='#3f6a27';g.lineWidth=7;g.beginPath();g.moveTo(128,256);g.lineTo(128,40);g.stroke();for(let i=0;i<150;i++){g.fillStyle=['#38692a','#5b8c33','#7ea83f','#2b4d1d'][i%4];const x=128+(rnd()-.5)*(kind?150:110),y=40+rnd()*190;g.beginPath();g.ellipse(x,y,10+rnd()*16,6+rnd()*9,rnd()*3,0,7);g.fill();}});

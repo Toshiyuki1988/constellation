@@ -39,7 +39,7 @@ for p in spec['paintings']:
     items.append(dict(p, img=save(im, p['key'] + '.jpg'), ar=round(im.width / im.height, 4)))
 for p in spec['floor']:
     items.append(dict(p, img=save(cut(p['src'], QUADS[p['key']], (800, 1550)), p['key'] + '.jpg'), ar=800/1550, floor=True,
-                      text='会場の床に並んでいた写真。上から見下ろして見る。'))
+                      text='会場のガラスのテーブルに並んでいた写真。上から見下ろして見る。'))
 # 野菜の壁(会場の写真の、野菜が山になっている所)
 veg = save(cut('IMG_8083.jpg', [(20,170),(270,170),(270,420),(20,420)], (1024, 1024)), 'veg.jpg')
 pn = load('IMG_8076.jpg'); pn.thumbnail((1600, 1600)); panel = save(pn, 'panel.jpg')
