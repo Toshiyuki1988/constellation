@@ -91,7 +91,7 @@ const board=(x,y,z,w,h,ry,tex,lit=1,lean=0)=>quad(...corners(x,y,z,w,h,ry,lean),
 function flat(x,y,z,w,d,tex,lit=1,ru=1,rv=1){return quad([x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2],tex,lit,ru,rv);}
 function box(x,y,z,w,h,d,tex,lit=1,top){const x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2,y1=y+h;
   quad([x0,y1,z1],[x1,y1,z1],[x1,y,z1],[x0,y,z1],tex,lit*.9);quad([x1,y1,z0],[x0,y1,z0],[x0,y,z0],[x1,y,z0],tex,lit*.72);
-  quad([x0,y1,z0],[x0,y1,z1],[x0,y,z1],[x0,y,z0],tex,lit*.8);quad([x1,y1,z1],[x1,y1,z0],[x1,y,z0],[x1,y,z1],tex,lit*.68);if(y1<WH-.001)flat(x,y1,z,w,d,top||tex,lit);}
+  quad([x0,y1,z0],[x0,y1,z1],[x0,y,z1],[x0,y,z0],tex,lit*.8);quad([x1,y1,z1],[x1,y1,z0],[x1,y,z0],[x1,y,z1],tex,lit*.68);if(y1<WH-.001)flat(x,y1,z,w,d,top||tex,lit);if(y>.001)flat(x,y,z,w,d,tex,lit*.82);}
 const solids=[];const solid=(x,z,w,d)=>solids.push([x-w/2,x+w/2,z-d/2,z+d/2]);
 
 // ---- 間取り(北が上)。d 睡眠／夢 / c 廊下 / t 時間 ----
