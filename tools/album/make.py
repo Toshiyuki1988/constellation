@@ -175,6 +175,11 @@ for folder, info in infos:
         M['points'].append([round((info['lon'] - 135.76) * kx), round((35.01 - info['lat']) * ky), 'gallery', name, 9, info.get('url', ''), info.get('address', '')])
     album.setdefault(name, []).append([f"{info['date']} {info['title']}", quote(f"{folder.name}/{info['page']}")])
     visits.setdefault(info['date'], []).append(name)
+# 岡崎の図書館(ロームシアター京都のあたり。位置はおおよそ): 参照の本棚を作り直して、地図に建てる
+subprocess.run([sys.executable, str(here / 'make_library.py'), str(year)], check=True)
+LIB = '岡崎の図書館'
+M['points'].append([round((135.7793 - 135.76) * kx), round((35.01 - 35.0136) * ky), 'gallery', LIB, 9, '', '京都市左京区岡崎最勝寺町'])
+album[LIB] = [['本棚をひらく', quote('図書館/図書館.html')]]
 M['album'] = album
 M['points'].sort(key=lambda p: p[3] != '国立国際美術館')  # 大阪の拠点を最初に描いて、名前の場所を取る
 maze = next(((f, i) for f, i in infos if i['form'] == '迷宮'), None)
@@ -189,6 +194,7 @@ for folder, info in infos:
         img = '縮小/' + next(n for r in info['rooms'] for n, label in r['photos'] if not label.startswith('解説'))
     assert (folder / img).exists(), img
     M['thumbs'][info['venue']] = [quote(f'{folder.name}/{img}'), '→']  # アプリには「迷宮」「展示」の語を出さない
+M['thumbs'][LIB] = [quote('図書館/札.jpg'), '本棚']
 M.pop('cover', None)
 page = page.replace(line, 'const D=' + js(M) + ';')
 page = re.sub(r'<link href="https://fonts\.googleapis\.com[^>]*>\n?', '', page)
