@@ -210,7 +210,7 @@ function music(){while(barAt<ac.currentTime+1.6){const[name,...mel]=TUNE[bar%TUN
   barAt+=BEAT*3;bar++;if(bar%TUNE.length===0)barAt+=BEAT*3;}}
 // 曲: 音/畑の笛.wav(Orchemy で録ったもの)があれば流す。37.74 秒が 1 周で、残りの余韻は次の頭に重ねる。無ければ合成の笛
 const SONG=[0,1].map(()=>new Audio('%E9%9F%B3/%E7%95%91%E3%81%AE%E7%AC%9B.wav'));let songOn=-1,songTimer=0;
-const songVol=()=>SONG.forEach(a=>a.volume=mute?0:.8);
+const songVol=()=>SONG.forEach(a=>a.volume=mute?0:.55);
 function loopSong(i){songOn=i;const a=SONG[i];a.currentTime=0;a.play().catch(()=>{});}
 function startMusic(){songVol();SONG[0].onerror=()=>{clearInterval(songTimer);startSynth();};loopSong(0);
   songTimer=setInterval(()=>{if(SONG[songOn].currentTime>=37.74)loopSong(1-songOn);},40);}

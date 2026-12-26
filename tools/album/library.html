@@ -159,10 +159,10 @@ addEventListener('pointerdown',first);addEventListener('keydown',first);
 function stop(){audio.pause();timers.forEach(clearTimeout);timers.forEach(clearInterval);timers=[];if(bus){bus.disconnect();bus=null;}}
 function label(){const m=M[now];playB.textContent=playing?'■ 止める ／ '+m.title+' — '+m.from:'♪ 曲を回して流す';nextB.hidden=!playing;}
 function start(){stop();const m=M[now];label();
-  if(m.synth){ac=ac||new AudioContext();ac.resume();timers.push(setTimeout(()=>{if(ac.state!=='running')blocked();},400));bus=ac.createGain();bus.gain.value=.8;bus.connect(ac.destination);bar=0;barAt=ac.currentTime+.3;music();
+  if(m.synth){ac=ac||new AudioContext();ac.resume();timers.push(setTimeout(()=>{if(ac.state!=='running')blocked();},400));bus=ac.createGain();bus.gain.value=.6;bus.connect(ac.destination);bar=0;barAt=ac.currentTime+.3;music();
     // 一周(16小節)で次の曲へ
     timers.push(setInterval(()=>{if(bar<TUNE.length)music();},400),setTimeout(next,(TUNE.length*3*BEAT+2)*1000));}
-  else{audio.src=m.src;audio.volume=.8;audio.play().catch(e=>{if(e.name==='NotAllowedError')blocked();});}}
+  else{audio.src=m.src;audio.volume=.6;audio.play().catch(e=>{if(e.name==='NotAllowedError')blocked();});}}
 function next(){now=(now+1)%M.length;if(playing)start();else label();}
 audio.onended=next;audio.onerror=()=>{if(playing&&audio.getAttribute('src'))timers.push(setTimeout(next,1500));};
 playB.onclick=()=>{waiting=false;playing=!playing;if(playing)start();else{stop();label();}};
