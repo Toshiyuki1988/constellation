@@ -58,7 +58,7 @@ function room(){
       works:R.targets.filter(t=>t.zone===home).map(t=>({name:t.title||'',x:t.x,z:t.z,tries:[[Math.sin(t.ry)*.8,Math.cos(t.ry)*.8],[Math.sin(t.ry)*.4,Math.cos(t.ry)*.4],[.6,0],[-.6,0],[0,.6],[0,-.6]]}))};}
   if(window.VROOM_B){const R=window.VROOM_B;   // 作品の一覧と当たり判定を持つ部屋(田中・福島・秋分・八竹庵)
     const block=(x,z)=>!R.open(x|0,z|0)||R.solids.some(q=>x>q[0]-.07&&x<q[1]+.07&&z>q[2]-.07&&z<q[3]+.07);
-    return{canvas:R.cv,vp:R.vp,pos:()=>({x:R.P.x,z:R.P.z}),block,busy:()=>R.lb.classList.contains('on'),
+    return{canvas:R.cv,vp:R.vp,here:R.here,home:R.home,pos:()=>({x:R.P.x,z:R.P.z}),block,busy:()=>R.lb.classList.contains('on'),
       works:R.things.map(t=>({name:t.title||'',x:t.x,z:t.z,tries:t.all?[[.8,0],[-.8,0],[0,.8],[0,-.8]]:[[Math.sin(t.ry)*.8,Math.cos(t.ry)*.8],[Math.sin(t.ry)*.45,Math.cos(t.ry)*.45]]}))};}
   if(window.MAZE){const M=window.MAZE;          // 迷路の部屋(リンダー・レボハン・浅野・笹本・川内)
     return{canvas:M.canvas,vp:()=>M.vp(),pos:()=>{const p=M.pos();return{x:p.x,z:p.y};},block:(x,z)=>!!M.wallAt(Math.floor(x),Math.floor(z)),busy:()=>M.busy(),
@@ -74,7 +74,7 @@ function start(){
   const S=.25,clear=(x,z)=>[[0,0],[.09,0],[-.09,0],[0,.09],[0,-.09]].every(([a,b])=>!R.block(x+a,z+b));
   const key=(i,j)=>i+','+j,cell=(x,z)=>[Math.round(x/S),Math.round(z/S)];
   const near=(x,z)=>{const[a,b]=cell(x,z);for(let r=0;r<12;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;if(clear((a+i)*S,(b+j)*S))return[a+i,b+j];}return null;};
-  const home=near(R.pos().x,R.pos().z); if(!home)return true;
+  const h0=R.home||R.pos(),home=near(h0.x,h0.z); if(!home)return true;
   const seen=new Map([[key(...home),null]]),queue=[home];
   for(let n=0;n<queue.length&&queue.length<20000;n++){const[i,j]=queue[n];for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=key(i+a,j+b);if(!seen.has(k)&&clear((i+a)*S,(j+b)*S)){seen.set(k,[i,j]);queue.push([i+a,j+b]);}}}
   const path=(from,to)=>{  // to から来た道をたどって、from へ戻る道を作る

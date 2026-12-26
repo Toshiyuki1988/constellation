@@ -80,11 +80,13 @@ const SHAPE={
  fluff:()=>[0,1,2,3,4,5,6,7,8].map(i=>{const t=i*Math.PI*2/9,x=30+20*Math.cos(t),y=24+20*Math.sin(t);return line([[30,24],[x,y]])+ring(x,y,2);}).join('')+'M30 24 Q26 44 34 58',
  sprout:()=>line([[30,56],[30,22]])+'M30 34 C12 34 10 18 12 16 C24 16 30 22 30 34 M30 26 C46 28 52 10 50 8 C38 8 30 14 30 26',
  cup:()=>line([[12,26],[18,50],[38,50],[44,26],[12,26]])+'M44 30 q14 0 8 10 q-4 7 -12 4 M8 56 q20 6 40 0 M22 18 q-6 -7 0 -14 M34 18 q-6 -7 0 -14',
+ bolt:()=>line([[36,2],[20,28],[31,29],[18,58],[46,22],[33,22],[44,4]]),
+ frame:()=>line([[8,10],[52,10],[52,50],[8,50],[8,10]])+line([[15,17],[45,17],[45,43],[15,43],[15,17]]),
  bookmark:()=>line([[18,4],[42,4],[42,56],[30,44],[18,56],[18,4]])};
 const NS='http://www.w3.org/2000/svg';
 function doodle(sec,kind,css,size,color){const s=document.createElementNS(NS,'svg'),p=document.createElementNS(NS,'path');s.setAttribute('viewBox','0 0 60 60');s.setAttribute('class','doodle');s.setAttribute('width',size);s.setAttribute('height',size);s.setAttribute('aria-hidden','true');p.setAttribute('d',SHAPE[kind]());s.style.stroke=color;s.appendChild(p);Object.assign(s.style,css);sec.appendChild(s);}
-const KIND={'大角':['tape','pot'],Linder:['scissors','paper'],THANDIWE:['cloth','root'],'ファトマ':['window','sea'],'福島':['sun','worm'],LEBOHANG:['house','lamp'],'浅野':['orbit','fruit'],'笹本':['plumb','spin'],'玉野':['pole','slide'],'田中功起':['clock','moon'],'川内':['fluff','sprout']};
-const INK={'大角':['#1f1c1a','#2453a6'],Linder:['#c4122f','#1f1c1a'],THANDIWE:['#e07b12','#1f2f6b'],'ファトマ':['#40607a','#40607a'],'福島':['#e0850f','#2f7a3b'],LEBOHANG:['#6b3f8c','#c98a1b'],'浅野':['#1f6f8a','#b7791f'],'笹本':['#1d6f8f','#d2461f'],'玉野':['#3a5a9a','#b5402f'],'田中功起':['#c23f66','#283056'],'川内':['#5b7f3f','#8a6a4a']};
+const KIND={'レグナー':['bolt','frame'],'大角':['tape','pot'],Linder:['scissors','paper'],THANDIWE:['cloth','root'],'ファトマ':['window','sea'],'福島':['sun','worm'],LEBOHANG:['house','lamp'],'浅野':['orbit','fruit'],'笹本':['plumb','spin'],'玉野':['pole','slide'],'田中功起':['clock','moon'],'川内':['fluff','sprout']};
+const INK={'レグナー':['#3b5bd0','#7a3b22'],'大角':['#1f1c1a','#2453a6'],Linder:['#c4122f','#1f1c1a'],THANDIWE:['#e07b12','#1f2f6b'],'ファトマ':['#40607a','#40607a'],'福島':['#e0850f','#2f7a3b'],LEBOHANG:['#6b3f8c','#c98a1b'],'浅野':['#1f6f8a','#b7791f'],'笹本':['#1d6f8f','#d2461f'],'玉野':['#3a5a9a','#b5402f'],'田中功起':['#c23f66','#283056'],'川内':['#5b7f3f','#8a6a4a']};
 // 棚の空いている右側にも、切り抜きと落書きを詰める
 function fill(sec,row,shelf,cuts){const last=[...row.children].pop(),used=shelf.books.length?last.offsetLeft+last.offsetWidth:110,free=row.clientWidth-used;
   if(free<150)return;const at=(x,y)=>({left:(used+x)+'px',top:(row.offsetTop+y)+'px'});
