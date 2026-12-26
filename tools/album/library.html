@@ -142,22 +142,32 @@ function open(b,book,shelf){for(const x of all)x.b.classList.remove('on','same')
   el('b',book.title,card);el('p','棚: '+shelf.name+(others.length?' ／ 同じ本がある棚: '+others.map(x=>x.shelf.name).join('、'):''),card);
   if(book.memo)el('p','覚え書き: '+book.memo,card);
   if(/^https?:\/\//.test(book.url)){const p=el('p','',card),a=el('a',book.url,p);a.href=book.url;a.target='_blank';a.rel='noreferrer noopener';}}
-// ---- 曲: 各部屋の曲を、鑑賞した順に回して流す ----
+// ---- 曲: 入ると自動で流れる。順番は毎回変える(前回と同じ並びは避ける) ----
 let ac=null,mute=false;
 __SYNTH__
 const playB=document.getElementById('play'),nextB=document.getElementById('next'),audio=new Audio();
 let now=0,playing=false,timers=[];
+{let last='';try{last=localStorage.getItem('library-order')||'';}catch(e){}
+  const key=()=>M.map(m=>m.title).join('|');
+  for(let t=0;t<20;t++){for(let i=M.length-1;i>0;i--){const k=Math.random()*(i+1)|0;[M[i],M[k]]=[M[k],M[i]];}if(M.length<2||key()!==last)break;}
+  try{localStorage.setItem('library-order',key());}catch(e){}}
+// ブラウザが自動再生を止めた時は、画面のどこかを最初に押した時に始める
+let waiting=false;
+function blocked(){if(!playing)return;stop();playing=false;waiting=true;playB.textContent='♪ どこかを押すと曲が流れます';nextB.hidden=true;}
+function first(e){if(!waiting||(e.target.closest&&e.target.closest('#player')))return;waiting=false;playing=true;start();}
+addEventListener('pointerdown',first);addEventListener('keydown',first);
 function stop(){audio.pause();timers.forEach(clearTimeout);timers.forEach(clearInterval);timers=[];if(bus){bus.disconnect();bus=null;}}
 function label(){const m=M[now];playB.textContent=playing?'■ 止める ／ '+m.title+' — '+m.from:'♪ 曲を回して流す';nextB.hidden=!playing;}
 function start(){stop();const m=M[now];label();
-  if(m.synth){ac=ac||new AudioContext();ac.resume();bus=ac.createGain();bus.gain.value=.8;bus.connect(ac.destination);bar=0;barAt=ac.currentTime+.3;music();
+  if(m.synth){ac=ac||new AudioContext();ac.resume();timers.push(setTimeout(()=>{if(ac.state!=='running')blocked();},400));bus=ac.createGain();bus.gain.value=.8;bus.connect(ac.destination);bar=0;barAt=ac.currentTime+.3;music();
     // 一周(16小節)で次の曲へ
     timers.push(setInterval(()=>{if(bar<TUNE.length)music();},400),setTimeout(next,(TUNE.length*3*BEAT+2)*1000));}
-  else{audio.src=m.src;audio.volume=.8;audio.play().catch(()=>{playing=false;label();});}}
+  else{audio.src=m.src;audio.volume=.8;audio.play().catch(e=>{if(e.name==='NotAllowedError')blocked();});}}
 function next(){now=(now+1)%M.length;if(playing)start();else label();}
 audio.onended=next;audio.onerror=()=>{if(playing&&audio.getAttribute('src'))timers.push(setTimeout(next,1500));};
-playB.onclick=()=>{playing=!playing;if(playing)start();else{stop();label();}};
+playB.onclick=()=>{waiting=false;playing=!playing;if(playing)start();else{stop();label();}};
 nextB.onclick=next;
 if(!M.length)document.getElementById('player').hidden=true;
+else{playing=true;start();}
 </script>
 </body></html>
