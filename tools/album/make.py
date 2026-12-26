@@ -170,7 +170,7 @@ if osaka.exists():
     M['points'] += [move(p[0], p[1]) + p[2:6] for p in O['points'] if p[2] != 'list' and p[3] not in names]
 album, visits = {}, {}
 for folder, info in infos:
-    name = info['venue']
+    name = info.get('mark', info['venue'])  # 同じ会場で入口を分けたい時は 情報.json の mark と lat/lon
     if not any(p[3] == name for p in M['points']):
         M['points'].append([round((info['lon'] - 135.76) * kx), round((35.01 - info['lat']) * ky), 'gallery', name, 9, info.get('url', ''), info.get('address', '')])
     album.setdefault(name, []).append([f"{info['date']} {info['title']}", quote(f"{folder.name}/{info['page']}")])
@@ -181,6 +181,8 @@ LIB = '岡崎の図書館'
 M['points'].append([round((135.7793 - 135.76) * kx), round((35.01 - 35.0136) * ky), 'gallery', LIB, 9, '', '京都市左京区岡崎最勝寺町'])
 album[LIB] = [['本棚をひらく', quote('図書館/図書館.html')]]
 M['album'] = album
+# 会場の外へ広がる展覧会(情報.json の span): 扱った土地まで線を引く
+M['spans'] = [{'label': i['span']['label'], 'points': [[round((lon - 135.76) * kx), round((35.01 - lat) * ky)] for lat, lon in i['span']['points']]} for _, i in infos if i.get('span')]
 M['points'].sort(key=lambda p: p[3] != '国立国際美術館')  # 大阪の拠点を最初に描いて、名前の場所を取る
 maze = next(((f, i) for f, i in infos if i['form'] == '迷宮'), None)
 # 会場ごとの札: いちばん新しい展覧会の写真(情報.json の cover があればそれ)
@@ -193,7 +195,7 @@ for folder, info in infos:
     else:
         img = '縮小/' + next(n for r in info['rooms'] for n, label in r['photos'] if not label.startswith('解説'))
     assert (folder / img).exists(), img
-    M['thumbs'][info['venue']] = [quote(f'{folder.name}/{img}'), '→']  # アプリには「迷宮」「展示」の語を出さない
+    M['thumbs'][info.get('mark', info['venue'])] = [quote(f'{folder.name}/{img}'), '→']  # アプリには「迷宮」「展示」の語を出さない
 M['thumbs'][LIB] = [quote('図書館/札.jpg'), '本棚']
 M.pop('cover', None)
 page = page.replace(line, 'const D=' + js(M) + ';')
@@ -204,8 +206,10 @@ page = re.sub(r'<div class="toolbar">.*?</div>', '<div class="toolbar"><button i
 # 迷宮だけの札をやめて、記録のある会場すべてに写真の札を出す
 page = sub(page, "if(D.door&&on.kg){const [x,y]=at(D.door);boxes.push([x+26,y-88,x+92,y-16]);}",
     """const cards=Object.keys(D.album).map(n=>{const [x,y]=at(byName(n));return {n,x,y};});
- for(const c of cards){const s=cards.some(o=>o!==c&&o.x>=c.x&&o.x-c.x<150)?-1:1;c.cx=c.x+s*48;c.cy=c.y-58;boxes.push([c.cx-32,c.cy-36,c.cx+32,c.cy+36]);}""")
-page, n = re.subn(r" if\(D\.door&&on\.kg&&!sky\)\{.*?g\.restore\(\);\}\n", lambda m: """ thumbs=[];for(const c of cards){const [src,label]=D.thumbs[c.n];let im=pics[src];if(!im){im=pics[src]=new Image();im.onload=draw;im.src=src;}
+ for(const c of cards){const s=cards.some(o=>o!==c&&o.x>=c.x&&o.x-c.x<150&&Math.abs(o.y-c.y)<80)?-1:1;c.cx=c.x+s*48;c.cy=c.y-58;boxes.push([c.cx-32,c.cy-36,c.cx+32,c.cy+36]);}""")
+page, n = re.subn(r" if\(D\.door&&on\.kg&&!sky\)\{.*?g\.restore\(\);\}\n", lambda m: """ for(const s of D.spans||[]){g.save();g.strokeStyle='#2b4fae';g.lineWidth=2.5;g.globalAlpha=sky?.3:.75;g.setLineDash([7,5]);g.beginPath();s.points.forEach((p,i)=>{const [x,y]=at(p);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();g.setLineDash([]);
+  const [x,y]=at(s.points[s.points.length-1]);g.fillStyle='#2b4fae';g.beginPath();g.arc(x,y,4,0,7);g.fill();g.font='11px "Zen Kaku Gothic New",sans-serif';g.textAlign='center';g.textBaseline='top';g.fillText(s.label,x,y+8);g.restore();}
+ thumbs=[];for(const c of cards){const [src,label]=D.thumbs[c.n];let im=pics[src];if(!im){im=pics[src]=new Image();im.onload=draw;im.src=src;}
   g.save();g.globalAlpha=sky&&!today.has(c.n)?.35:1;g.strokeStyle='#0006';g.beginPath();g.moveTo(c.x,c.y);g.lineTo(c.cx,c.cy+24);g.stroke();
   g.translate(c.cx,c.cy);g.rotate(-.04);g.shadowColor='#0000002a';g.shadowBlur=14;g.shadowOffsetY=5;g.fillStyle='#fff';g.fillRect(-30,-34,60,66);g.shadowColor='transparent';
   if(im.complete&&im.width){const k=Math.max(50/im.width,42/im.height),w=50/k,h=42/k;g.drawImage(im,(im.width-w)/2,(im.height-h)/2,w,h,-25,-29,50,42);}
